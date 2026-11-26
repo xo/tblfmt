@@ -4,6 +4,10 @@
 consumer. `AGENTS.md` holds the full rules for a coding agent. This file is
 the short form for a person.
 
+Report a bug, ask a question, or propose a feature in
+[Discussions](https://github.com/xo/tblfmt/discussions). The repository takes
+no issues and no pull requests (D77).
+
 ## What a change must do
 
 An encoder writes what `psql` writes. Before you change the output, run the
@@ -15,9 +19,9 @@ deliberate difference from `psql`, it needs a decision in
 
 `tblfmt` makes no promise of backward compatibility. A change can rename or
 remove an exported identifier when that makes the code better. `usql` imports
-`tblfmt`, so name each such change in the pull request.
+`tblfmt`, so name each such change in the commit message.
 
-## Before you open a pull request
+## Before you commit
 
 Run these in the repository root. Each must pass:
 

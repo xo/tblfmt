@@ -100,6 +100,7 @@ A line number in D1 to D30 is at `04af38a`.
 | [D74](#d74-the-markdown-format-escapes-each-backslash-amends-d69) | The markdown format escapes each backslash | Amends D69 |
 | [D75](#d75-withnewline-sets-the-newline-of-each-line-in-each-format-decided) | WithNewline sets the newline of each line in each format | Decided |
 | [D76](#d76-xheader_width-sets-the-header-line-of-an-expanded-record-decided) | xheader_width sets the header line of an expanded record | Decided |
+| [D77](#d77-reports-go-to-discussions-and-the-repository-takes-no-issues-and-no-pull-requests-decided) | Reports go to Discussions, and the repository takes no issues and no pull requests | Decided |
 
 ### D1. psql is the reference for the output. Decided.
 
@@ -1636,6 +1637,31 @@ set it for a caller that does not use `FromMap`.
 `TestPsql` compares each value, each border and the wrapped format with psql
 18.6. Each golden set has the cases 48 and 49. `TestGoldenAlignment` skips
 them, because the header line is shorter than the record on purpose.
+
+### D77. Reports go to Discussions, and the repository takes no issues and no pull requests. Decided.
+
+Certainty: High.
+
+Date: 2026-11-26.
+
+Ken decided on 2026-11-26 that the GitHub repository turns off issues and
+pull requests, and turns on Discussions, as usql did on 2026-11-04. A person
+reports a bug, asks a question or proposes a feature in
+[Discussions](https://github.com/xo/tblfmt/discussions). `CONTRIBUTING.md`
+and the README say so. The repository had no open issue and no open pull
+request on that date.
+
+On the same date, the repository topics changed to 20 topics that people
+browse on GitHub, such as `sql`, `table`, `psql`, `ascii-table` and
+`crosstab`. GPT-6 Astra and Gemini 3.1 Pro proposed them, and the number of
+repositories with each topic decided between them. `postgres` was dropped for
+`postgresql`, which has about eight times as many repositories.
+
+On 2026-11-27, the repository description changed to "Go package that
+writes SQL result sets in every psql format, byte for byte, and as JSON and
+Markdown". GPT-6 Astra, Gemini 3.1 Pro and DeepSeek V4 Pro proposed
+descriptions. Each one named Go, SQL result sets, psql, JSON and Markdown,
+and the description keeps those words.
 
 ## Open questions for Ken
 
