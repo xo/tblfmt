@@ -4,7 +4,6 @@ go 1.27.1
 
 require (
 	github.com/mattn/go-runewidth v0.0.31
-	github.com/nathan-fiscaletti/consolesize-go v0.0.0-20260406063853-3bac975de715
 	golang.org/x/text v0.43.0
 )
 

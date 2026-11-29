@@ -94,7 +94,6 @@ linters:
             - github.com/xo/tblfmt
             - github.com/mattn/go-runewidth
             - golang.org/x/text
-            - github.com/nathan-fiscaletti/consolesize-go
             - github.com/alexeyco/simpletable
             - github.com/aquasecurity/table
             - github.com/charmbracelet/lipgloss

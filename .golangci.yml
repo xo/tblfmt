@@ -101,7 +101,6 @@ linters:
             - github.com/xo/tblfmt
             - github.com/mattn/go-runewidth
             - golang.org/x/text
-            - github.com/nathan-fiscaletti/consolesize-go
     errcheck:
       # The template writers write through an errWriter, which keeps the first
       # error for TemplateEncoder.Encode to return.
@@ -136,6 +135,12 @@ linters:
       - path: internal/
         linters:
           - gosec
+      # The ioctl and the console api read the size into a struct, and they
+      # need a pointer to it through unsafe (D78).
+      - path: console_(unix|windows)\.go
+        linters:
+          - gosec
+        text: G103
       # The crosstab tests copy their queries from the psql manual.
       - path: view_test\.go
         linters:

@@ -101,6 +101,7 @@ A line number in D1 to D30 is at `04af38a`.
 | [D75](#d75-withnewline-sets-the-newline-of-each-line-in-each-format-decided) | WithNewline sets the newline of each line in each format | Decided |
 | [D76](#d76-xheader_width-sets-the-header-line-of-an-expanded-record-decided) | xheader_width sets the header line of an expanded record | Decided |
 | [D77](#d77-reports-go-to-discussions-and-the-repository-takes-no-issues-and-no-pull-requests-decided) | Reports go to Discussions, and the repository takes no issues and no pull requests | Decided |
+| [D78](#d78-tblfmt-builds-for-each-system-that-go-supports-decided) | tblfmt builds for each system that Go supports | Decided |
 
 ### D1. psql is the reference for the output. Decided.
 
@@ -1662,6 +1663,33 @@ writes SQL result sets in every psql format, byte for byte, and as JSON and
 Markdown". GPT-6 Astra, Gemini 3.1 Pro and DeepSeek V4 Pro proposed
 descriptions. Each one named Go, SQL result sets, psql, JSON and Markdown,
 and the description keeps those words.
+
+### D78. tblfmt builds for each system that Go supports. Decided.
+
+Certainty: High.
+
+Date: 2026-11-29.
+
+tblfmt v0.24.0 imported `consolesize-go` to read the width of the terminal.
+That package has code only for unix and Windows, so tblfmt did not build for
+js, wasip1 or plan9. The browser build of usql is for js (usql W84), and it
+failed for this reason.
+
+On 2026-11-30, Ken decided to drop the dependency and to copy its code into
+tblfmt. Its MIT License permits that, and each copied file keeps its
+copyright notice. D42 kept `consolesize-go` for `expanded: auto`. tblfmt now
+keeps the code, and not the dependency.
+
+`console_unix.go` reads the width with an ioctl, and `console_windows.go`
+reads it from the console API. Each one builds only on its own systems. On
+any other system, `console_other.go` reports a width of 0. aix and solaris
+are such systems, because their `syscall` package has no ioctl.
+`consolesize-go` did not build for them either. A width of 0 is what tblfmt
+gets when the output is not a terminal, such as a pipe. `columns` then uses
+only the `columns` variable, as it does for a pipe.
+
+The CI lint job builds tblfmt for js, wasip1, plan9 and solaris, so that a
+change cannot break such a build again.
 
 ## Open questions for Ken
 

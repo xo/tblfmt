@@ -9,8 +9,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/nathan-fiscaletti/consolesize-go"
 )
 
 // Builder is a func that creates an encoder for a result set.
@@ -324,8 +322,7 @@ func columns(opts map[string]string) int {
 			return int(c)
 		}
 	}
-	cols, _ := consolesize.GetConsoleSize()
-	return cols
+	return consoleWidth()
 }
 
 // FormatterOptionFromMap builds an option that sets the formatter options

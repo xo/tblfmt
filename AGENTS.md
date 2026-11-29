@@ -71,8 +71,7 @@ are at the end of `docs/PLAN.md`.
    no rows. No encoder returns an error for either. `EncodeAll` goes on to the
    next result set.
 6. Do not add a dependency without asking Ken. The module requires
-   `go-runewidth`, `golang.org/x/text` and `consolesize-go`. Keep each one at
-   the version that `usql` requires, or at a higher version. See
+   `go-runewidth` and `golang.org/x/text`. Keep each one at the version that `usql` requires, or at a higher version. See
    [docs/PLAN.md](docs/PLAN.md). The `test` module is separate, and it
    requires the packages that its benchmark compares with tblfmt (D59).
 
@@ -84,6 +83,10 @@ are at the end of `docs/PLAN.md`.
   `ExpandedEncoder`, `JSONEncoder`, `UnalignedEncoder` (and CSV) and
   `TemplateEncoder`.
 - `fmt.go` holds the `Formatter` interface, `EscapeFormatter` and `Value`.
+- `console_unix.go` and `console_windows.go` read the width of the terminal.
+  The code comes from `consolesize-go`, under the MIT License.
+  `console_other.go` reports a width of 0 on any other system, such as js.
+  See D78.
 - `emoji.go` holds a temporary workaround for a width that go-runewidth
   counts wrong. See D41 in `docs/PLAN.md`.
 - `opts.go` holds the `Option` funcs and `FromMap`, which reads `psql` `\pset`
