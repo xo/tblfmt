@@ -49,7 +49,7 @@ func TestWithColumnAlign(t *testing.T) {
 			if err != nil {
 				t.Fatalf("expected no error, got: %v", err)
 			}
-			defer func() { _ = rows.Close() }()
+			defer rows.Close()
 			buf := new(bytes.Buffer)
 			if err := EncodeAll(buf, rows, test.params, WithColumnAlign(align)); err != nil {
 				t.Fatalf("expected no error, got: %v", err)

@@ -45,7 +45,7 @@ func TestPsql(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected no error, got: %v", err)
 	}
-	defer func() { _ = db.Close() }()
+	defer db.Close()
 	for _, g := range psqlGroups() {
 		for _, params := range g.params {
 			for i, q := range g.queries {
@@ -249,7 +249,7 @@ func runTblfmt(t *testing.T, db *sql.DB, params map[string]string, q string) str
 	if err != nil {
 		t.Fatalf("expected no error, got: %v", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer rows.Close()
 	var buf bytes.Buffer
 	if err := tblfmt.EncodeAll(&buf, rows, maps.Clone(params), tblfmt.WithColumnAlign(psqlAlign), tblfmt.WithBytesFormat(psqlBytes)); err != nil {
 		t.Fatalf("expected no error, got: %v", err)

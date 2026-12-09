@@ -104,10 +104,17 @@ linters:
     errcheck:
       # The template writers write through an errWriter, which keeps the first
       # error for TemplateEncoder.Encode to return.
+      #
+      # A deferred Close of rows or of a database returns an error that the
+      # test cannot act on. rows.Err reports the error that matters. A closure
+      # that discards the error reads worse than the call itself. dbmeta does
+      # the same.
       exclude-functions:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
+        - (*database/sql.Rows).Close
+        - (*database/sql.DB).Close
     errorlint:
       errorf: true
       asserts: true
