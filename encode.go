@@ -774,38 +774,32 @@ func lineText(v *Value, l int) []byte {
 // its width. It cuts between two grapheme clusters. As psql does, it takes the
 // first cluster even when that is wider, and then reports the width.
 func cut(text []byte, width int) ([]byte, int) {
-	if w := textWidth(text); w <= width {
+	s := string(text)
+	if w := runewidth.StringWidth(s); w <= width {
 		return text, w
 	}
-	s := string(text)
-	var prefix string
-	// note: go-runewidth can count a cluster narrower than textWidth does,
-	// so the prefix is cut again until it fits. See B38.
-	for n := width; n >= 0; n-- {
-		prefix = runewidth.Truncate(s, n, "")
-		if textWidth([]byte(prefix)) <= width {
-			break
-		}
-	}
+	prefix := runewidth.Truncate(s, width, "")
 	for n := width + 1; prefix == ""; n++ {
 		prefix = runewidth.Truncate(s, n, "")
 	}
-	return text[:len(prefix)], min(textWidth([]byte(prefix)), width)
+	return text[:len(prefix)], min(runewidth.StringWidth(prefix), width)
 }
 
 // hasWide reports whether the text holds a character 2 columns wide.
+//
+// note: an emoji variation sequence, a rune followed by U+FE0F, is 2 columns
+// wide even when the rune alone is 1, such as U+2764 U+FE0F.
 func hasWide(text []byte) bool {
+	prev := rune(-1)
 	for _, r := range string(text) {
-		if runewidth.RuneWidth(r) == 2 {
+		switch {
+		case runewidth.RuneWidth(r) == 2,
+			r == '️' && prev >= 0 && runewidth.StringWidth(string([]rune{prev, r})) == 2:
 			return true
 		}
+		prev = r
 	}
-	return emojiWidth(text) != 0
-}
-
-// textWidth returns the display width of the text, as FormatBytes measures it.
-func textWidth(text []byte) int {
-	return runewidth.StringWidth(string(text)) + emojiWidth(text)
+	return false
 }
 
 // writeLine writes line l of the value. It writes each tab as the spaces up

@@ -519,8 +519,7 @@ func TestFormatBytesClusters(t *testing.T) {
 		{"combining mark", "é", false, 1, nil, nil},
 		{"wide text", "日本語", false, 6, nil, nil},
 		{"text around a cluster", "a👍🏽b", false, 4, nil, nil},
-		// note: go-runewidth v0.0.31 counts these as 1 column, and emojiWidth
-		// adds the missing column. See B38 in docs/BACKLOG.md.
+		// note: go-runewidth counts these as 2 columns since v0.0.32
 		{"emoji form", "\u2764\ufe0f", false, 2, nil, nil},
 		{"emoji form of a symbol", "\u00a9\ufe0f", false, 2, nil, nil},
 		{"keycap", "1\ufe0f\u20e3", false, 2, nil, nil},

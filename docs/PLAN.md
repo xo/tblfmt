@@ -64,7 +64,7 @@ A line number in D1 to D30 is at `04af38a`.
 | [D38](#d38-the-agent-rules-are-in-agentsmd-and-claudemd-imports-them-amends-d34) | The agent rules are in AGENTS.md, and CLAUDE.md imports them | Amends D34 |
 | [D39](#d39-a-value-is-measured-by-grapheme-cluster-and-not-rune-by-rune-as-psql-does-decided-amended-by-d41) | A value is measured by grapheme cluster, and not rune by rune as psql does | Decided. Amended by D41 |
 | [D40](#d40-each-golden-set-has-an-emoji-version-and-the-test-writes-the-golden-files-amends-d7) | Each golden set has an emoji version, and the test writes the golden files | Amends D7 |
-| [D41](#d41-tblfmt-counts-an-emoji-variation-sequence-as-2-columns-until-go-runewidth-does-amends-d39) | tblfmt counts an emoji variation sequence as 2 columns until go-runewidth does | Amends D39 |
+| [D41](#d41-tblfmt-counts-an-emoji-variation-sequence-as-2-columns-until-go-runewidth-does-amends-d39-superseded-by-d79) | tblfmt counts an emoji variation sequence as 2 columns until go-runewidth does | Amends D39. Superseded by D79 |
 | [D42](#d42-tblfmt-does-not-run-a-pager-and-usql-does-supersedes-d10) | tblfmt does not run a pager, and usql does | Supersedes D10 |
 | [D43](#d43-a-table-escapes-only-a-control-character-as-psql-does-decided-amended-by-d46) | A table escapes only a control character, as psql does | Decided. Amended by D46 |
 | [D44](#d44-the-table-encoder-draws-a-table-as-psql-does-supersedes-d14-and-d28) | The table encoder draws a table as psql does | Supersedes D14 and D28 |
@@ -102,6 +102,7 @@ A line number in D1 to D30 is at `04af38a`.
 | [D76](#d76-xheader_width-sets-the-header-line-of-an-expanded-record-decided) | xheader_width sets the header line of an expanded record | Decided |
 | [D77](#d77-reports-go-to-discussions-and-the-repository-takes-no-issues-and-no-pull-requests-decided) | Reports go to Discussions, and the repository takes no issues and no pull requests | Decided |
 | [D78](#d78-tblfmt-builds-for-each-system-that-go-supports-decided) | tblfmt builds for each system that Go supports | Decided |
+| [D79](#d79-go-runewidth-counts-an-emoji-variation-sequence-and-tblfmt-has-no-workaround-supersedes-d41) | go-runewidth counts an emoji variation sequence, and tblfmt has no workaround | Supersedes D41 |
 
 ### D1. psql is the reference for the output. Decided.
 
@@ -843,7 +844,7 @@ line of a table with border 2 has the same display width, with a tab stop
 every 8 columns. With the rune by rune measure of D39, all 32 tables with
 border 2 in the emoji sets fail it.
 
-### D41. tblfmt counts an emoji variation sequence as 2 columns until go-runewidth does. Amends D39.
+### D41. tblfmt counts an emoji variation sequence as 2 columns until go-runewidth does. Amends D39. Superseded by D79.
 
 Certainty: High.
 
@@ -1690,6 +1691,30 @@ only the `columns` variable, as it does for a pipe.
 
 The CI lint job builds tblfmt for js, wasip1, plan9 and solaris, so that a
 change cannot break such a build again.
+
+### D79. go-runewidth counts an emoji variation sequence, and tblfmt has no workaround. Supersedes D41.
+
+Certainty: High.
+
+Date: 2026-12-09.
+
+mattn merged go-runewidth PR 123 on 2026-12-09, and go-runewidth v0.0.32 has
+it. It counts a rune that has an emoji form, followed by U+FE0F, as 2
+columns, such as U+2764 U+FE0F. tblfmt now requires v0.0.32, and it measures
+each value with `runewidth.StringWidth` alone. `emoji.go` is gone, and B38 is
+done. usql moves to go-runewidth v0.0.32 when it takes this release of
+tblfmt. D32 allows a version higher than the one that usql requires.
+
+go-runewidth has no exported func that walks grapheme clusters. So `hasWide`,
+which keeps a wrapped column at least 2 columns wide (D56), asks go-runewidth
+for the width of each rune that U+FE0F follows.
+
+The golden files of the `big-emoji` set changed in one case that D41 missed.
+In U+1F3F3 U+FE0F U+200D, the U+200D joins nothing, because a quote comes
+next. `emojiWidth` added nothing for a sequence next to a U+200D, so the flag
+counted as 1 column. go-runewidth v0.0.32 counts it as 2, as a terminal draws
+it. 109 lines of the golden files are now 1 column narrower, and in the wrapped format two values
+wrap 1 character earlier.
 
 ## Open questions for Ken
 

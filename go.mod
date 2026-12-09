@@ -3,7 +3,7 @@ module github.com/xo/tblfmt
 go 1.27.1
 
 require (
-	github.com/mattn/go-runewidth v0.0.31
+	github.com/mattn/go-runewidth v0.0.32
 	golang.org/x/text v0.43.0
 )
 

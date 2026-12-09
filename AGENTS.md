@@ -87,8 +87,6 @@ are at the end of `docs/PLAN.md`.
   The code comes from `consolesize-go`, under the MIT License.
   `console_other.go` reports a width of 0 on any other system, such as js.
   See D78.
-- `emoji.go` holds a temporary workaround for a width that go-runewidth
-  counts wrong. See D41 in `docs/PLAN.md`.
 - `opts.go` holds the `Option` funcs and `FromMap`, which reads `psql` `\pset`
   names.
 - `style.go` holds the line styles and the summary.
