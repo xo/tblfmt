@@ -1968,7 +1968,10 @@ const flushSize = 4096
 
 // write writes p, and keeps the error.
 func (ew *errWriter) write(p []byte) {
-	_, _ = ew.Write(p)
+	if ew.err == nil {
+		ew.buf = append(ew.buf, p...)
+		ew.check()
+	}
 }
 
 // writeRune writes r as UTF-8, and keeps the error. A zero rune is a zero
@@ -1985,8 +1988,7 @@ func (ew *errWriter) Write(p []byte) (int, error) {
 	if ew.err != nil {
 		return 0, ew.err
 	}
-	ew.buf = append(ew.buf, p...)
-	ew.check()
+	ew.write(p)
 	return len(p), ew.err
 }
 

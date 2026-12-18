@@ -25,7 +25,7 @@ import (
 func TestWithColumnAlign(t *testing.T) {
 	t.Parallel()
 	db := sql.OpenDB(alignConnector{})
-	t.Cleanup(func() { _ = db.Close() })
+	t.Cleanup(func() { db.Close() })
 	align := func(col *sql.ColumnType) (Align, bool) {
 		if col.DatabaseTypeName() == "NUMERIC" {
 			return AlignRight, true

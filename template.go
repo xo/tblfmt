@@ -128,14 +128,14 @@ func WriteAsciidocTo(w io.Writer, tpl *Template) error {
 			}
 			for i, v := range row {
 				fmt.Fprint(w, "<l|")
-				writeAsciidoc(w, tpl.Headers[i].Buf)
+				asciidocEscapes.write(w, tpl.Headers[i].Buf)
 				fmt.Fprint(w, " ")
 				_, _ = io.WriteString(w, asciidocAlign(tpl, i))
 				fmt.Fprint(w, "|")
 				if isBlank(v.Buf) {
 					fmt.Fprint(w, " ")
 				} else {
-					writeAsciidoc(w, v.Buf)
+					asciidocEscapes.write(w, v.Buf)
 				}
 				fmt.Fprint(w, "\n")
 			}
@@ -147,7 +147,7 @@ func WriteAsciidocTo(w io.Writer, tpl *Template) error {
 					fmt.Fprint(w, " ")
 				}
 				fmt.Fprint(w, "^l|")
-				writeAsciidoc(w, h.Buf)
+				asciidocEscapes.write(w, h.Buf)
 			}
 			fmt.Fprint(w, "\n")
 		}
@@ -160,7 +160,7 @@ func WriteAsciidocTo(w io.Writer, tpl *Template) error {
 				// psql writes no needless space after the last cell
 				switch {
 				case !isBlank(v.Buf):
-					writeAsciidoc(w, v.Buf)
+					asciidocEscapes.write(w, v.Buf)
 				case i != len(row)-1:
 					fmt.Fprint(w, " ")
 				}
@@ -216,7 +216,7 @@ func WriteLaTeXTo(w io.Writer, tpl *Template) error {
 	border := min(tpl.Border, 3)
 	if !tpl.SkipHeader && hasTitle(tpl) {
 		fmt.Fprint(w, "\\begin{center}\n")
-		writeLaTeX(w, tpl.Title.Buf)
+		latexEscapes.write(w, tpl.Title.Buf)
 		fmt.Fprint(w, "\n\\end{center}\n\n")
 	}
 	// the environment, and the alignments and the borders of the columns
@@ -243,7 +243,7 @@ func WriteLaTeXTo(w io.Writer, tpl *Template) error {
 				fmt.Fprint(w, " & ")
 			}
 			fmt.Fprint(w, "\\textit{")
-			writeLaTeX(w, h.Buf)
+			latexEscapes.write(w, h.Buf)
 			fmt.Fprint(w, "}")
 		}
 		fmt.Fprint(w, " \\\\\n\\hline\n")
@@ -253,7 +253,7 @@ func WriteLaTeXTo(w io.Writer, tpl *Template) error {
 			if i != 0 {
 				fmt.Fprint(w, " & ")
 			}
-			writeLaTeX(w, v.Buf)
+			latexEscapes.write(w, v.Buf)
 		}
 		fmt.Fprint(w, " \\\\\n")
 		if border == 3 {
@@ -265,7 +265,7 @@ func WriteLaTeXTo(w io.Writer, tpl *Template) error {
 	}
 	fmt.Fprint(w, "\\end{tabular}\n\n\\noindent ")
 	if !tpl.SkipHeader && tpl.Footer != "" {
-		writeLaTeX(w, []byte(tpl.Footer))
+		latexEscapes.write(w, []byte(tpl.Footer))
 		fmt.Fprint(w, " \\\\\n")
 	}
 	fmt.Fprint(w, "\n")
@@ -277,7 +277,7 @@ func writeLaTeXVertical(w io.Writer, tpl *Template) error {
 	border := min(tpl.Border, 2)
 	if !tpl.SkipHeader && hasTitle(tpl) {
 		fmt.Fprint(w, "\\begin{center}\n")
-		writeLaTeX(w, tpl.Title.Buf)
+		latexEscapes.write(w, tpl.Title.Buf)
 		fmt.Fprint(w, "\n\\end{center}\n\n")
 	}
 	fmt.Fprint(w, "\\begin{tabular}{", []string{"cl", "c|l", "|c|l|"}[max(border, 0)], "}\n")
@@ -293,9 +293,9 @@ func writeLaTeXVertical(w io.Writer, tpl *Template) error {
 			fmt.Fprint(w, "\\hline\n")
 		}
 		for i, v := range row {
-			writeLaTeX(w, tpl.Headers[i].Buf)
+			latexEscapes.write(w, tpl.Headers[i].Buf)
 			fmt.Fprint(w, " & ")
-			writeLaTeX(w, v.Buf)
+			latexEscapes.write(w, v.Buf)
 			fmt.Fprint(w, " \\\\\n")
 		}
 	}
@@ -304,7 +304,7 @@ func writeLaTeXVertical(w io.Writer, tpl *Template) error {
 	}
 	fmt.Fprint(w, "\\end{tabular}\n\n\\noindent ")
 	if !tpl.SkipHeader && tpl.Footer != "" {
-		writeLaTeX(w, []byte(tpl.Footer))
+		latexEscapes.write(w, []byte(tpl.Footer))
 		fmt.Fprint(w, " \\\\\n")
 	}
 	fmt.Fprint(w, "\n")
@@ -358,7 +358,7 @@ func WriteLaTeXLongtableTo(w io.Writer, tpl *Template) error {
 					fmt.Fprint(w, " & ")
 				}
 				fmt.Fprint(w, "\\small\\textbf{\\textit{")
-				writeLaTeX(w, h.Buf)
+				latexEscapes.write(w, h.Buf)
 				fmt.Fprint(w, "}}")
 			}
 			fmt.Fprint(w, " \\\\\n")
@@ -375,9 +375,9 @@ func WriteLaTeXLongtableTo(w io.Writer, tpl *Template) error {
 					fmt.Fprint(w, "\\bottomrule\n")
 				}
 				fmt.Fprint(w, "\\caption[")
-				writeLaTeX(w, tpl.Title.Buf)
+				latexEscapes.write(w, tpl.Title.Buf)
 				fmt.Fprint(w, end)
-				writeLaTeX(w, tpl.Title.Buf)
+				latexEscapes.write(w, tpl.Title.Buf)
 				if end == "]{" {
 					fmt.Fprint(w, "}\n\\endlastfoot\n")
 				} else {
@@ -394,7 +394,7 @@ func WriteLaTeXLongtableTo(w io.Writer, tpl *Template) error {
 				fmt.Fprint(w, "\n&\n")
 			}
 			fmt.Fprint(w, "\\raggedright{")
-			writeLaTeX(w, v.Buf)
+			latexEscapes.write(w, v.Buf)
 			fmt.Fprint(w, "}")
 		}
 		fmt.Fprint(w, " \\tabularnewline\n")
@@ -412,7 +412,7 @@ func WriteTroffMSTo(w io.Writer, tpl *Template) error {
 	border := min(tpl.Border, 2)
 	if !tpl.SkipHeader && hasTitle(tpl) {
 		fmt.Fprint(w, ".LP\n.DS C\n")
-		writeTroff(w, tpl.Title.Buf)
+		troffEscapes.write(w, tpl.Title.Buf)
 		fmt.Fprint(w, "\n.DE\n")
 	}
 	fmt.Fprint(w, ".LP\n.TS\n")
@@ -437,7 +437,7 @@ func WriteTroffMSTo(w io.Writer, tpl *Template) error {
 					fmt.Fprint(w, "\t")
 				}
 				fmt.Fprint(w, "\\fI")
-				writeTroff(w, h.Buf)
+				troffEscapes.write(w, h.Buf)
 				fmt.Fprint(w, "\\fP")
 			}
 			fmt.Fprint(w, "\n_\n")
@@ -447,14 +447,14 @@ func WriteTroffMSTo(w io.Writer, tpl *Template) error {
 				if i != 0 {
 					fmt.Fprint(w, "\t")
 				}
-				writeTroff(w, v.Buf)
+				troffEscapes.write(w, v.Buf)
 			}
 			fmt.Fprint(w, "\n")
 		}
 	}
 	fmt.Fprint(w, ".TE\n.DS L\n")
 	if !tpl.SkipHeader && tpl.Footer != "" {
-		writeTroff(w, []byte(tpl.Footer))
+		troffEscapes.write(w, []byte(tpl.Footer))
 		fmt.Fprint(w, "\n")
 	}
 	fmt.Fprint(w, ".DE\n")
@@ -503,9 +503,9 @@ func writeTroffVertical(w io.Writer, tpl *Template, border int) {
 				}
 				format = formatBody
 			}
-			writeTroff(w, tpl.Headers[i].Buf)
+			troffEscapes.write(w, tpl.Headers[i].Buf)
 			fmt.Fprint(w, "\t")
-			writeTroff(w, v.Buf)
+			troffEscapes.write(w, v.Buf)
 			fmt.Fprint(w, "\n")
 		}
 	}
@@ -595,12 +595,16 @@ func writeHTMLCell(w io.Writer, text []byte) {
 	writeHTML(w, text)
 }
 
-// writeEscaped writes the text, and writes the escape in escapes in place of
-// each byte that has one.
-func writeEscaped(w io.Writer, text []byte, escapes *[256]string) {
+// escapes holds the escape of each byte that a format escapes, and an empty
+// string for each other byte.
+type escapes [256]string
+
+// write writes the text, and writes the escape in place of each byte that has
+// one.
+func (e *escapes) write(w io.Writer, text []byte) {
 	start := 0
 	for i, c := range text {
-		if esc := escapes[c]; esc != "" {
+		if esc := e[c]; esc != "" {
 			_, _ = w.Write(text[start:i])
 			_, _ = io.WriteString(w, esc)
 			start = i + 1
@@ -611,19 +615,14 @@ func writeEscaped(w io.Writer, text []byte, escapes *[256]string) {
 
 // asciidocEscapes is the escape of AsciiDoc for the cell separator, as psql
 // asciidoc_escaped_print writes it.
-var asciidocEscapes = [256]string{
+var asciidocEscapes = escapes{
 	'|': `\|`,
-}
-
-// writeAsciidoc writes the text with the escape of AsciiDoc.
-func writeAsciidoc(w io.Writer, text []byte) {
-	writeEscaped(w, text, &asciidocEscapes)
 }
 
 // latexEscapes are the escapes of LaTeX, as psql latex_escaped_print writes
 // them. psql writes a newline as a line break, and notes that this is not
 // right.
-var latexEscapes = [256]string{
+var latexEscapes = escapes{
 	'#':  `\#`,
 	'$':  `\$`,
 	'%':  `\%`,
@@ -640,18 +639,8 @@ var latexEscapes = [256]string{
 	'\n': `\\`,
 }
 
-// writeLaTeX writes the text with the escapes of LaTeX.
-func writeLaTeX(w io.Writer, text []byte) {
-	writeEscaped(w, text, &latexEscapes)
-}
-
 // troffEscapes is the escape of troff for a backslash, as psql
 // troff_ms_escaped_print writes it.
-var troffEscapes = [256]string{
+var troffEscapes = escapes{
 	'\\': `\(rs`,
-}
-
-// writeTroff writes the text with the escape of troff.
-func writeTroff(w io.Writer, text []byte) {
-	writeEscaped(w, text, &troffEscapes)
 }

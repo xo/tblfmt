@@ -30,7 +30,7 @@ import (
 func TestWithBytesFormat(t *testing.T) {
 	t.Parallel()
 	db := sql.OpenDB(bytesConnector{})
-	t.Cleanup(func() { _ = db.Close() })
+	t.Cleanup(func() { db.Close() })
 	var nulls int
 	format := func(col *sql.ColumnType, b []byte) (string, bool) {
 		if b == nil {
