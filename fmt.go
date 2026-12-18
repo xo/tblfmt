@@ -118,21 +118,64 @@ func (f *EscapeFormatter) Header(headers []string) ([]*Value, error) {
 }
 
 // Format satisfies the Formatter interface.
+//
+// Note: the values of a row share one allocation, and their text shares one
+// buffer. Format allocates them again for each row, and never writes to them
+// after it returns. So an encoder can keep a row for as long as it needs it
+// (D80).
 func (f *EscapeFormatter) Format(vals []any) ([]*Value, error) {
 	n := len(vals)
 	res := make([]*Value, n)
+	store := make([]Value, n)
 	left, right := AlignLeft, AlignRight
 	if f.align != -1 {
 		left, right = f.align, f.align
 	}
+	// deref each value first, to know the size of the buffer
+	var tmp [16]any
+	row := tmp[:0]
+	if n > len(tmp) {
+		row = make([]any, 0, n)
+	}
+	size := 0
+	for _, val := range vals {
+		v := deref(val)
+		row = append(row, v)
+		size += textSize(v)
+	}
+	buf := make([]byte, 0, size)
 	for i := range n {
-		v, err := f.format(deref(vals[i]), left, right, 0)
-		if err != nil {
+		var ok bool
+		var err error
+		if buf, ok, err = f.format(buf, &store[i], row[i], left, right, 0); err != nil {
 			return nil, err
 		}
-		res[i] = v
+		if ok {
+			res[i] = &store[i]
+		}
 	}
 	return res, nil
+}
+
+// textSize returns the number of bytes that the text of a value likely needs.
+func textSize(v any) int {
+	switch x := v.(type) {
+	case nil:
+		return 0
+	case string:
+		return len(x)
+	case []byte:
+		return len(x)
+	case sql.RawBytes:
+		return len(x)
+	case sql.NullString:
+		return len(x.String)
+	case time.Time, sql.NullTime:
+		// note: the length of a time in RFC 3339 with nanoseconds
+		return 35
+	}
+	// note: the length of an int64 and its sign
+	return 20
 }
 
 // maxValuerDepth is the maximum number of times that [EscapeFormatter.format]
@@ -140,163 +183,228 @@ func (f *EscapeFormatter) Format(vals []any) ([]*Value, error) {
 // This limit stops the recursion for a value that wraps itself.
 const maxValuerDepth = 10
 
-// format formats one value. It returns nil for a null value. depth is the
-// number of [database/sql/driver.Valuer] values that format already unwrapped.
-func (f *EscapeFormatter) format(val any, left, right Align, depth int) (*Value, error) {
-	// TODO: change time to v.AppendFormat() + pool
-	// TODO: use strconv.Format* for numeric times
-	// TODO: use a pool
-	switch v := val.(type) {
+// format formats one value into v, and appends its text to buf. It returns
+// the buffer, and false for a null value. depth is the number of
+// [database/sql/driver.Valuer] values that format already unwrapped.
+func (f *EscapeFormatter) format(buf []byte, v *Value, val any, left, right Align, depth int) ([]byte, bool, error) {
+	start := len(buf)
+	switch x := val.(type) {
 	case nil:
-		return nil, nil
+		return buf, false, nil
 	case bool:
-		return newValue(strconv.FormatBool(v), left, true), nil
-	case int, int8, int16, int32, int64,
-		uint, uint8, uint16, uint32, uint64:
-		return f.number(f.localize(fmt.Sprintf("%d", v)), right, unsignedInt64(v)), nil
+		return plain(strconv.AppendBool(buf, x), start, v, left, true), true, nil
+	case int:
+		return f.digits(strconv.AppendInt(buf, int64(x), 10), start, v, right, false), true, nil
+	case int8:
+		return f.digits(strconv.AppendInt(buf, int64(x), 10), start, v, right, false), true, nil
+	case int16:
+		return f.digits(strconv.AppendInt(buf, int64(x), 10), start, v, right, false), true, nil
+	case int32:
+		return f.digits(strconv.AppendInt(buf, int64(x), 10), start, v, right, false), true, nil
+	case int64:
+		return f.digits(strconv.AppendInt(buf, x, 10), start, v, right, false), true, nil
+	case uint:
+		// note: JSON writes an unsigned 64 bit integer, such as a MySQL BIGINT
+		// UNSIGNED, as a string of its exact digits. Then the value stays exact
+		// for a consumer that reads a JSON number as an int64 or a float64. It
+		// decides by type and not by value, so that a column has one JSON type
+		// in each of its rows. uint is included whatever its width, so that
+		// the output does not differ between platforms
+		return f.digits(strconv.AppendUint(buf, uint64(x), 10), start, v, right, true), true, nil
+	case uint8:
+		return f.digits(strconv.AppendUint(buf, uint64(x), 10), start, v, right, false), true, nil
+	case uint16:
+		return f.digits(strconv.AppendUint(buf, uint64(x), 10), start, v, right, false), true, nil
+	case uint32:
+		return f.digits(strconv.AppendUint(buf, uint64(x), 10), start, v, right, false), true, nil
+	case uint64:
+		return f.digits(strconv.AppendUint(buf, x, 10), start, v, right, true), true, nil
 	case float32:
-		s, notNumber := floatString(float64(v))
-		if !notNumber {
-			// note: strconv writes an exponent from 1e+06, as float4out does
-			s = f.localize(strconv.FormatFloat(float64(v), 'g', -1, 32))
+		if s, notNumber := floatString(float64(x)); notNumber {
+			return f.number(buf, v, s, right, true), true, nil
 		}
-		return f.number(s, right, notNumber), nil
+		// note: strconv writes an exponent from 1e+06, as float4out does
+		return f.digits(strconv.AppendFloat(buf, float64(x), 'g', -1, 32), start, v, right, false), true, nil
 	case float64:
-		s, notNumber := floatString(v)
-		if !notNumber {
-			s = f.localize(float8(v))
-		}
-		return f.number(s, right, notNumber), nil
+		return f.float8(buf, v, x, right), true, nil
 	case uintptr:
-		return newValue(fmt.Sprintf("(0x%x)", v), right, false), nil
+		return plain(fmt.Appendf(buf, "(0x%x)", x), start, v, right, false), true, nil
 	case complex64:
-		return newValue(fmt.Sprintf("%g", v), right, false), nil
+		return plain(fmt.Appendf(buf, "%g", x), start, v, right, false), true, nil
 	case complex128:
-		return newValue(fmt.Sprintf("%g", v), right, false), nil
+		return plain(fmt.Appendf(buf, "%g", x), start, v, right, false), true, nil
 	case []byte:
-		return FormatBytes(v, f.invalid, f.invalidWidth, f.isJSON, f.isRaw, f.sep, f.quote), nil
+		return appendText(f, buf, v, x), true, nil
 	case string:
-		return FormatBytes([]byte(v), f.invalid, f.invalidWidth, f.isJSON, f.isRaw, f.sep, f.quote), nil
+		return appendText(f, buf, v, x), true, nil
 	case time.Time:
-		t := v
-		if f.timeLocation != nil {
-			t = t.In(f.timeLocation)
-		}
-		return newValue(t.Format(f.timeFormat), left, false), nil
+		return f.formatTime(buf, v, x, left), true, nil
 	case sql.NullBool:
-		if v.Valid {
-			return newValue(strconv.FormatBool(v.Bool), left, true), nil
+		if x.Valid {
+			return plain(strconv.AppendBool(buf, x.Bool), start, v, left, true), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.NullByte:
-		if v.Valid {
-			return f.number(f.localize(strconv.FormatUint(uint64(v.Byte), 10)), right, false), nil
+		if x.Valid {
+			return f.digits(strconv.AppendUint(buf, uint64(x.Byte), 10), start, v, right, false), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.NullFloat64:
-		if v.Valid {
-			s, notNumber := floatString(v.Float64)
-			if !notNumber {
-				s = f.localize(float8(v.Float64))
-			}
-			return f.number(s, right, notNumber), nil
+		if x.Valid {
+			return f.float8(buf, v, x.Float64, right), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.NullInt16:
-		if v.Valid {
-			return f.number(f.localize(strconv.FormatInt(int64(v.Int16), 10)), right, false), nil
+		if x.Valid {
+			return f.digits(strconv.AppendInt(buf, int64(x.Int16), 10), start, v, right, false), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.NullInt32:
-		if v.Valid {
-			return f.number(f.localize(strconv.FormatInt(int64(v.Int32), 10)), right, false), nil
+		if x.Valid {
+			return f.digits(strconv.AppendInt(buf, int64(x.Int32), 10), start, v, right, false), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.NullInt64:
-		if v.Valid {
-			return f.number(f.localize(strconv.FormatInt(v.Int64, 10)), right, false), nil
+		if x.Valid {
+			return f.digits(strconv.AppendInt(buf, x.Int64, 10), start, v, right, false), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.NullString:
-		if v.Valid {
-			return FormatBytes([]byte(v.String), f.invalid, f.invalidWidth, f.isJSON, f.isRaw, f.sep, f.quote), nil
+		if x.Valid {
+			return appendText(f, buf, v, x.String), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.NullTime:
-		if v.Valid {
-			t := v.Time
-			if f.timeLocation != nil {
-				t = t.In(f.timeLocation)
-			}
-			return newValue(t.Format(f.timeFormat), left, false), nil
+		if x.Valid {
+			return f.formatTime(buf, v, x.Time, left), true, nil
 		}
-		return nil, nil
+		return buf, false, nil
 	case sql.RawBytes:
-		return FormatBytes(v, f.invalid, f.invalidWidth, f.isJSON, f.isRaw, f.sep, f.quote), nil
+		return appendText(f, buf, v, x), true, nil
 	case decimalDecomposer:
 		// note: before fmt.Stringer and driver.Valuer, so that a decimal type
 		// that has them is written as a number too (D68)
-		form, negative, coefficient, exponent := v.Decompose(nil)
+		form, negative, coefficient, exponent := x.Decompose(nil)
 		switch form {
 		case 0:
-			return f.number(f.decimal(negative, coefficient, exponent), right, false), nil
+			return f.number(buf, v, f.decimal(negative, coefficient, exponent), right, false), true, nil
 		case 1:
 			if negative {
-				return f.number("-Infinity", right, true), nil
+				return f.number(buf, v, "-Infinity", right, true), true, nil
 			}
-			return f.number("Infinity", right, true), nil
+			return f.number(buf, v, "Infinity", right, true), true, nil
 		case 2:
-			return f.number("NaN", right, true), nil
+			return f.number(buf, v, "NaN", right, true), true, nil
 		}
 	case fmt.Stringer:
-		return FormatBytes([]byte(v.String()), f.invalid, f.invalidWidth, f.isJSON, f.isRaw, f.sep, f.quote), nil
+		return appendText(f, buf, v, x.String()), true, nil
 	case driver.Valuer:
-		if z, ok := unwrapNull(v); ok {
+		if z, ok := unwrapNull(x); ok {
 			if depth < maxValuerDepth {
-				return f.format(deref(z), left, right, depth+1)
+				return f.format(buf, v, deref(z), left, right, depth+1)
 			}
 			break
 		}
 		// note: a Valuer that returns an error is encoded below. the reader
 		// gets more use from the encoded value than from an error for the
 		// whole result set
-		if z, err := v.Value(); err == nil && depth < maxValuerDepth {
-			return f.format(deref(z), left, right, depth+1)
+		if z, err := x.Value(); err == nil && depth < maxValuerDepth {
+			return f.format(buf, v, deref(z), left, right, depth+1)
 		}
 	}
-	return f.encode(val)
+	buf, err := f.encode(buf, v, val)
+	return buf, err == nil, err
 }
 
 // encode encodes a value that [EscapeFormatter.format] does not handle
 // otherwise. It uses the marshal func set with [WithEncoder], or the standard
 // [encoding/json/v2] if no marshal func is set.
-func (f *EscapeFormatter) encode(val any) (*Value, error) {
-	// TODO: use a pool
+func (f *EscapeFormatter) encode(buf []byte, v *Value, val any) ([]byte, error) {
 	if f.encoder != nil {
-		buf, err := f.encoder(val)
+		b, err := f.encoder(val)
 		if err != nil {
-			return nil, err
+			return buf, err
 		}
-		return &Value{
-			Buf: buf,
-			Raw: true,
-		}, nil
+		// note: the value keeps the bytes of the marshal func, and is not
+		// measured
+		*v = Value{Buf: b, Raw: true}
+		return buf, nil
 	}
 	// json encode
-	buf, err := json.Marshal(val, f.jsonOptions()...)
+	b, err := json.Marshal(val, f.jsonOptions()...)
 	if err != nil {
-		return nil, err
+		return buf, err
 	}
-	buf = bytes.TrimSpace(buf)
+	b = bytes.TrimSpace(b)
 	if f.isJSON {
-		return &Value{
-			Buf: buf,
-			Raw: true,
-		}, nil
+		*v = Value{Buf: b, Raw: true}
+		return buf, nil
 	}
-	v := FormatBytes(buf, f.invalid, f.invalidWidth, false, f.isRaw, f.sep, f.quote)
+	e := f.escaper()
+	e.isJSON = false
+	buf = appendEscaped(buf, v, b, &e)
 	v.Raw = true
-	return v, nil
+	return buf, nil
+}
+
+// escaper returns the escape settings of the formatter.
+func (f *EscapeFormatter) escaper() escaper {
+	return escaper{
+		invalid:      f.invalid,
+		invalidWidth: f.invalidWidth,
+		isJSON:       f.isJSON,
+		isRaw:        f.isRaw,
+		sep:          f.sep,
+		quote:        f.quote,
+	}
+}
+
+// appendText appends the escaped text of s to buf, and sets v to it.
+func appendText[T text](f *EscapeFormatter, buf []byte, v *Value, s T) []byte {
+	e := f.escaper()
+	return appendEscaped(buf, v, s, &e)
+}
+
+// formatTime appends the text of a time to buf, and sets v to it.
+func (f *EscapeFormatter) formatTime(buf []byte, v *Value, t time.Time, align Align) []byte {
+	if f.timeLocation != nil {
+		t = t.In(f.timeLocation)
+	}
+	start := len(buf)
+	return plain(t.AppendFormat(buf, f.timeFormat), start, v, align, false)
+}
+
+// digits sets v to buf[start:], the digits of a finite number that strconv
+// wrote, in the numeric locale. asString marks a number that JSON writes as a
+// string instead of as a number. It returns buf.
+func (f *EscapeFormatter) digits(buf []byte, start int, v *Value, align Align, asString bool) []byte {
+	if f.useNumericLocale() {
+		s := f.localize(string(buf[start:]))
+		return f.number(buf[:start], v, s, align, asString)
+	}
+	return plain(buf, start, v, align, !f.isJSON || !asString)
+}
+
+// float8 appends the text of a float64 to buf, as psql writes a float8, and
+// sets v to it.
+func (f *EscapeFormatter) float8(buf []byte, v *Value, x float64, align Align) []byte {
+	if s, notNumber := floatString(x); notNumber {
+		return f.number(buf, v, s, align, true)
+	}
+	start := len(buf)
+	return f.digits(appendFloat8(buf, x), start, v, align, false)
+}
+
+// plain sets v to buf[start:], a text that has no characters to escape and
+// that is one column wide for each byte. It returns buf.
+func plain(buf []byte, start int, v *Value, align Align, raw bool) []byte {
+	*v = Value{
+		Buf:   buf[start:len(buf):len(buf)],
+		Width: len(buf) - start,
+		Align: align,
+		Raw:   raw,
+	}
+	return buf
 }
 
 // jsonOptions returns the [encoding/json/v2] options used to marshal a value.
@@ -389,24 +497,25 @@ func (f *EscapeFormatter) useNumericLocale() bool {
 	return f.locale != nil && !f.isJSON
 }
 
-// number returns a value for a formatted number. asString marks a number that
-// JSON writes as a string instead of as a number.
+// number appends s, the text of a number, to buf, and sets v to it. asString
+// marks a number that JSON writes as a string instead of as a number.
 //
 // The formatter escapes a number formatted for a locale the same as any other
 // value. If it did not, a csv reader reads the grouping separator as a field
 // separator, and it reads a bare 1,234,567 as three fields.
-func (f *EscapeFormatter) number(s string, align Align, asString bool) *Value {
+func (f *EscapeFormatter) number(buf []byte, v *Value, s string, align Align, asString bool) []byte {
+	start := len(buf)
 	switch {
 	case f.isJSON && asString:
 		// note: a JSON string of the same text that the other formats show.
 		// it is never locale formatted, because JSON ignores the locale
-		return newValue(s, align, false)
+		return plain(append(buf, s...), start, v, align, false)
 	case !f.useNumericLocale():
-		return newValue(s, align, true)
+		return plain(append(buf, s...), start, v, align, true)
 	}
-	v := FormatBytes([]byte(s), f.invalid, f.invalidWidth, f.isJSON, f.isRaw, f.sep, f.quote)
+	buf = appendText(f, buf, v, s)
 	v.Align = align
-	return v
+	return buf
 }
 
 // floatString returns the text of a float that is not a finite number, and
@@ -477,21 +586,22 @@ func (f *EscapeFormatter) decimal(negative bool, coefficient []byte, exponent in
 	return f.localize(sign + integer + "." + fraction)
 }
 
-// float8 returns the text of a finite float64, as psql writes a float8. It
-// writes the shortest digits that read back as v, and it writes an exponent
-// only when the decimal exponent is less than -4 or more than 14.
+// appendFloat8 appends the text of a finite float64 to dst, as psql writes a
+// float8. It writes the shortest digits that read back as v, and it writes an
+// exponent only when the decimal exponent is less than -4 or more than 14.
 //
 // Note: float8out in PostgreSQL writes the same shortest digits as strconv
 // with a precision of -1. strconv 'g' writes an exponent from 1e+06, so only
 // an exponent from 6 to 14 needs 'f'. The other values take one conversion.
-func float8(v float64) string {
-	s := strconv.FormatFloat(v, 'g', -1, 64)
-	if _, e, ok := strings.CutLast(s, "e"); ok {
-		if exp, _ := strconv.Atoi(e); 5 < exp && exp < 15 {
-			return strconv.FormatFloat(v, 'f', -1, 64)
+func appendFloat8(dst []byte, v float64) []byte {
+	start := len(dst)
+	dst = strconv.AppendFloat(dst, v, 'g', -1, 64)
+	if i := bytes.LastIndexByte(dst[start:], 'e'); i >= 0 {
+		if exp, _ := strconv.Atoi(string(dst[start+i+1:])); 5 < exp && exp < 15 {
+			return strconv.AppendFloat(dst[:start], v, 'f', -1, 64)
 		}
 	}
-	return s
+	return dst
 }
 
 // localize returns s, the text of a finite number, in the numeric locale. It
@@ -508,31 +618,6 @@ func (f *EscapeFormatter) localize(s string) string {
 	return f.locale.format(s)
 }
 
-// unsignedInt64 reports whether v is an unsigned 64 bit integer, such as a
-// MySQL BIGINT UNSIGNED. JSON writes such a value as a string of its exact
-// digits. Then the value stays exact for a consumer that reads a JSON number
-// as an int64 or a float64.
-//
-// Note: by type and not by value, so that a column has one JSON type in each
-// of its rows. A decision by value writes {"n":42} for one row and
-// {"n":"18446744073709551615"} for the next. Then a consumer cannot know the
-// type of the column until it reads every value. uint is included whatever
-// its width, so that the output does not differ between platforms.
-func unsignedInt64(v any) bool {
-	switch v.(type) {
-	case uint, uint64:
-		return true
-	}
-	return false
-}
-
-// newValue returns a value for a string that has no characters to escape.
-func newValue(str string, align Align, raw bool) *Value {
-	v := &Value{Buf: []byte(str), Align: align, Raw: raw}
-	v.Width = len(v.Buf)
-	return v
-}
-
 // lowerhex and upperhex hold the hex digits.
 const (
 	lowerhex = "0123456789abcdef"
@@ -542,111 +627,164 @@ const (
 // FormatBytes escapes src to a Value. The Value holds the escaped (encoded)
 // and unescaped runes, and the positions of the tabs and newlines in its Buf.
 func FormatBytes(src []byte, invalid []byte, invalidWidth int, isJSON, isRaw bool, sep, quote rune) *Value {
-	res := &Value{
-		Tabs: make([][][2]int, 1),
+	v := new(Value)
+	e := escaper{
+		invalid:      invalid,
+		invalidWidth: invalidWidth,
+		isJSON:       isJSON,
+		isRaw:        isRaw,
+		sep:          sep,
+		quote:        quote,
 	}
-	// run is the start in Buf of the text that is copied as it is, or -1.
+	var buf []byte
+	if len(src) != 0 {
+		buf = make([]byte, 0, len(src))
+	}
+	appendEscaped(buf, v, src, &e)
+	return v
+}
+
+// text is a text to escape.
+type text interface {
+	~string | ~[]byte
+}
+
+// escaper holds the settings of the escape.
+type escaper struct {
+	// invalid is the text that replaces an invalid UTF-8 rune, or nil.
+	invalid []byte
+	// invalidWidth is the rune width of invalid.
+	invalidWidth int
+	// isJSON sets whether to escape JSON characters.
+	isJSON bool
+	// isRaw sets whether to use the raw (csv) escape.
+	isRaw bool
+	// sep is the separator for the raw (csv) escape.
+	sep rune
+	// quote is the quote for the raw (csv) escape.
+	quote rune
+}
+
+// plain reports whether the escape copies c as it is, and c is 1 column
+// wide. Such a byte is printable ASCII.
+func (e *escaper) plain(c byte) bool {
+	switch {
+	case c < ' ' || c > '~',
+		e.isJSON && (c == '"' || c == '\\'),
+		e.isRaw && (c == ' ' || rune(c) == e.sep || rune(c) == e.quote):
+		return false
+	}
+	return true
+}
+
+// appendEscaped appends the escape of src to dst, and sets v to the text that
+// it appends. A position in v counts from the start of v.Buf. It returns dst.
+func appendEscaped[T text](dst []byte, v *Value, src T, e *escaper) []byte {
+	*v = Value{}
+	base := len(dst)
+	// run is the start in dst of the text that is copied as it is, or -1.
+	// ascii is true while the run holds only printable ASCII.
 	//
 	// note: the width of the text is measured by grapheme cluster when the
 	// run ends, and not rune by rune. A cluster such as an emoji with a skin
-	// tone holds two wide runes, and a terminal draws it 2 columns wide.
-	run := -1
+	// tone holds two wide runes, and a terminal draws it 2 columns wide. Each
+	// byte of printable ASCII is 1 column, so such a run is not measured
+	run, ascii := -1, true
 	measure := func() {
-		if run >= 0 {
-			res.Width += runewidth.StringWidth(string(res.Buf[run:]))
-			run = -1
+		switch {
+		case run < 0:
+			return
+		case ascii:
+			v.Width += len(dst) - run
+		default:
+			v.Width += runewidth.StringWidth(string(dst[run:]))
 		}
+		run, ascii = -1, true
 	}
-	var tmp [4]byte
 	var r rune
 	var l, w int
 	for ; len(src) > 0; src = src[w:] {
+		// copy a run of printable ASCII at once
+		if e.plain(src[0]) {
+			w = 1
+			for w < len(src) && e.plain(src[w]) {
+				w++
+			}
+			if run < 0 {
+				run = len(dst)
+			}
+			dst = append(dst, src[:w]...)
+			continue
+		}
 		r, w = rune(src[0]), 1
 		// decode only a rune that is not ASCII
 		if r >= utf8.RuneSelf {
-			r, w = utf8.DecodeRune(src)
+			r, w = decodeRune(src)
 		}
 		// the decoded rune is invalid
 		if w == 1 && r == utf8.RuneError {
 			measure()
 			// replace with invalid if it is set, otherwise escape as hex
 			switch {
-			case invalid != nil:
-				res.Buf = append(res.Buf, invalid...)
-				res.Width += invalidWidth
-				res.Quoted = true
-			case isJSON:
-				res.Buf = append(res.Buf, '\\', 'u')
+			case e.invalid != nil:
+				dst = append(dst, e.invalid...)
+				v.Width += e.invalidWidth
+				v.Quoted = true
+			case e.isJSON:
+				dst = append(dst, '\\', 'u')
 				for s := 12; s >= 0; s -= 4 {
-					res.Buf = append(res.Buf, lowerhex[r>>uint(s)&0xf])
+					dst = append(dst, lowerhex[r>>uint(s)&0xf])
 				}
 			default:
-				res.Buf = append(res.Buf, '\\', 'x', lowerhex[src[0]>>4], lowerhex[src[0]&0xf])
-				res.Width += 4
-				res.Quoted = true
+				dst = append(dst, '\\', 'x', lowerhex[src[0]>>4], lowerhex[src[0]&0xf])
+				v.Width += 4
+				v.Quoted = true
 			}
 			continue
 		}
 		// escape for JSON
-		if isJSON {
+		if e.isJSON {
+			var esc string
 			switch r {
 			case '\a':
-				measure()
-				res.Buf = append(res.Buf, '\\', 'u', '0', '0', '0', '7')
-				res.Width += 6
-				continue
+				esc = `\u0007`
 			case '\b':
-				measure()
-				res.Buf = append(res.Buf, '\\', 'b')
-				res.Width += 2
-				continue
+				esc = `\b`
 			case '\f':
-				measure()
-				res.Buf = append(res.Buf, '\\', 'f')
-				res.Width += 2
-				continue
+				esc = `\f`
 			case '\n':
-				measure()
-				res.Buf = append(res.Buf, '\\', 'n')
-				res.Width += 2
-				continue
+				esc = `\n`
 			case '\r':
-				measure()
-				res.Buf = append(res.Buf, '\\', 'r')
-				res.Width += 2
-				continue
+				esc = `\r`
 			case '\t':
-				measure()
-				res.Buf = append(res.Buf, '\\', 't')
-				res.Width += 2
-				continue
+				esc = `\t`
 			case '"':
-				measure()
-				res.Buf = append(res.Buf, '\\', '"')
-				res.Width += 2
-				continue
+				esc = `\"`
 			case '\\':
+				esc = `\\`
+			}
+			if esc != "" {
 				measure()
-				res.Buf = append(res.Buf, '\\', '\\')
-				res.Width += 2
+				dst = append(dst, esc...)
+				v.Width += len(esc)
 				continue
 			}
 		}
 		// raw (csv) escape
-		if isRaw {
+		if e.isRaw {
 			if run < 0 {
-				run = len(res.Buf)
+				run = len(dst)
 			}
-			n := utf8.EncodeRune(tmp[:], r)
-			res.Buf = append(res.Buf, tmp[:n]...)
+			ascii = ascii && ' ' <= r && r <= '~'
+			dst = utf8.AppendRune(dst, r)
 			switch {
-			case r == sep:
-				res.Quoted = true
-			case r == quote && quote != 0:
-				res.Buf = append(res.Buf, tmp[:n]...)
-				res.Quoted = true
+			case r == e.sep:
+				v.Quoted = true
+			case r == e.quote && e.quote != 0:
+				dst = utf8.AppendRune(dst, r)
+				v.Quoted = true
 			default:
-				res.Quoted = res.Quoted || unicode.IsSpace(r)
+				v.Quoted = v.Quoted || unicode.IsSpace(r)
 			}
 			continue
 		}
@@ -655,29 +793,32 @@ func FormatBytes(src []byte, invalid []byte, invalidWidth int, isJSON, isRaw boo
 		// terminal draws, such as a joined emoji or a flag.
 		if !unicode.IsControl(r) {
 			if run < 0 {
-				run = len(res.Buf)
+				run = len(dst)
 			}
-			n := utf8.EncodeRune(tmp[:], r)
-			res.Buf = append(res.Buf, tmp[:n]...)
+			ascii = false
+			dst = utf8.AppendRune(dst, r)
 			continue
 		}
 		measure()
 		switch r {
 		case '\r':
-			res.Buf = append(res.Buf, '\\', 'r')
-			res.Width += 2
+			dst = append(dst, '\\', 'r')
+			v.Width += 2
 		case '\t':
-			// save position
-			res.Tabs[l] = append(res.Tabs[l], [2]int{len(res.Buf), res.Width})
-			res.Buf = append(res.Buf, '\t')
-			res.Width = 0
+			// save position. A line that has no tab has no entry after the
+			// last line that has one
+			for len(v.Tabs) <= l {
+				v.Tabs = append(v.Tabs, nil)
+			}
+			v.Tabs[l] = append(v.Tabs[l], [2]int{len(dst) - base, v.Width})
+			dst = append(dst, '\t')
+			v.Width = 0
 		case '\n':
 			// save position
-			res.Newlines = append(res.Newlines, [2]int{len(res.Buf), res.Width})
-			res.Buf = append(res.Buf, '\n')
-			res.Width = 0
+			v.Newlines = append(v.Newlines, [2]int{len(dst) - base, v.Width})
+			dst = append(dst, '\n')
+			v.Width = 0
 			// increase line count
-			res.Tabs = append(res.Tabs, nil)
 			l++
 		default:
 			// psql writes a control character below U+0080 as \x00, and one
@@ -685,24 +826,32 @@ func FormatBytes(src []byte, invalid []byte, invalidWidth int, isJSON, isRaw boo
 			// \u0000 with lower case hex digits. A control character is below
 			// U+00A0, so it never needs the \U00000000 form.
 			hex := upperhex
-			if isJSON {
+			if e.isJSON {
 				hex = lowerhex
 			}
 			switch {
-			case r < utf8.RuneSelf && !isJSON:
-				res.Buf = append(res.Buf, '\\', 'x', hex[byte(r)>>4], hex[byte(r)&0xf])
-				res.Width += 4
+			case r < utf8.RuneSelf && !e.isJSON:
+				dst = append(dst, '\\', 'x', hex[byte(r)>>4], hex[byte(r)&0xf])
+				v.Width += 4
 			default:
-				res.Buf = append(res.Buf, '\\', 'u')
+				dst = append(dst, '\\', 'u')
 				for s := 12; s >= 0; s -= 4 {
-					res.Buf = append(res.Buf, hex[r>>uint(s)&0xf])
+					dst = append(dst, hex[r>>uint(s)&0xf])
 				}
-				res.Width += 6
+				v.Width += 6
 			}
 		}
 	}
 	measure()
-	return res
+	v.Buf = dst[base:len(dst):len(dst)]
+	return dst
+}
+
+// decodeRune decodes the first rune of s, as utf8.DecodeRune does.
+func decodeRune[T text](s T) (rune, int) {
+	var b [utf8.UTFMax]byte
+	n := copy(b[:], s)
+	return utf8.DecodeRune(b[:n])
 }
 
 // Value holds a formatted value and data about it.
@@ -711,7 +860,8 @@ type Value struct {
 	Buf []byte
 	// Newlines are the positions of newline characters in Buf.
 	Newlines [][2]int
-	// Tabs are the positions of tab characters in Buf, split per line.
+	// Tabs are the positions of tab characters in Buf, split per line. It
+	// ends at the last line that has a tab, and it is nil when Buf has no tab.
 	Tabs [][][2]int
 	// Width is the remaining width.
 	Width int
@@ -761,9 +911,8 @@ func (v *Value) LineWidth(l int) int {
 
 // MaxWidth returns the display width of the longest line in Buf.
 func (v *Value) MaxWidth() int {
-	// a simple value has no tabs
-	width := v.Width
-	for l := range len(v.Tabs) {
+	var width int
+	for l := range len(v.Newlines) + 1 {
 		width = max(width, v.LineWidth(l))
 	}
 	return width

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 )
 
@@ -50,7 +51,8 @@ func WriteHTMLTo(w io.Writer, tpl *Template) error {
 			for i, v := range row {
 				fmt.Fprint(w, "  <tr valign=\"top\">\n    <th>")
 				writeHTML(w, tpl.Headers[i].Buf)
-				fmt.Fprintf(w, "</th>\n    <td align=\"%s\">", alignWord(tpl, i))
+				fmt.Fprint(w, "</th>\n")
+				_, _ = io.WriteString(w, htmlCell(tpl, i))
 				writeHTMLCell(w, v.Buf)
 				fmt.Fprint(w, "</td>\n  </tr>\n")
 			}
@@ -68,7 +70,7 @@ func WriteHTMLTo(w io.Writer, tpl *Template) error {
 		for _, row := range tpl.Rows {
 			fmt.Fprint(w, "  <tr valign=\"top\">\n")
 			for i, v := range row {
-				fmt.Fprintf(w, "    <td align=\"%s\">", alignWord(tpl, i))
+				_, _ = io.WriteString(w, htmlCell(tpl, i))
 				writeHTMLCell(w, v.Buf)
 				fmt.Fprint(w, "</td>\n")
 			}
@@ -127,7 +129,9 @@ func WriteAsciidocTo(w io.Writer, tpl *Template) error {
 			for i, v := range row {
 				fmt.Fprint(w, "<l|")
 				writeAsciidoc(w, tpl.Headers[i].Buf)
-				fmt.Fprintf(w, " %s|", asciidocAlign(tpl, i))
+				fmt.Fprint(w, " ")
+				_, _ = io.WriteString(w, asciidocAlign(tpl, i))
+				fmt.Fprint(w, "|")
 				if isBlank(v.Buf) {
 					fmt.Fprint(w, " ")
 				} else {
@@ -181,13 +185,23 @@ func WriteVerticalTo(w io.Writer, tpl *Template) error {
 	for _, h := range tpl.Headers {
 		width = max(width, h.MaxWidth())
 	}
+	// the name of each column, padded, is the same in each row
+	names := make([]string, len(tpl.Headers))
+	if !tpl.SkipHeader {
+		for j, h := range tpl.Headers {
+			names[j] = strings.Repeat(" ", width-h.MaxWidth()) + h.String() + ": "
+		}
+	}
+	var num []byte
 	for i, r := range tpl.Rows {
-		fmt.Fprintf(w, "%s %d. row %s\n", divider, i+1, divider)
+		num = strconv.AppendInt(num[:0], int64(i+1), 10)
+		fmt.Fprint(w, divider+" ")
+		_, _ = w.Write(num)
+		fmt.Fprint(w, ". row "+divider+"\n")
 		for j, c := range r {
-			if !tpl.SkipHeader {
-				fmt.Fprintf(w, "%s%s: ", strings.Repeat(" ", width-tpl.Headers[j].MaxWidth()), tpl.Headers[j])
-			}
-			fmt.Fprintf(w, "%s\n", c)
+			_, _ = io.WriteString(w, names[j])
+			_, _ = w.Write(c.Buf)
+			fmt.Fprint(w, "\n")
 		}
 	}
 	return nil
@@ -511,12 +525,13 @@ func alignLetter(tpl *Template, i int) string {
 	return "l"
 }
 
-// alignWord returns the word that HTML uses for the alignment of column i.
-func alignWord(tpl *Template, i int) string {
+// htmlCell returns the start of an HTML cell of column i, with the alignment
+// of the column.
+func htmlCell(tpl *Template, i int) string {
 	if alignLetter(tpl, i) == "r" {
-		return "right"
+		return "    <td align=\"right\">"
 	}
-	return "left"
+	return "    <td align=\"left\">"
 }
 
 // asciidocAlign returns the cell format that AsciiDoc uses for the alignment
@@ -539,53 +554,76 @@ func isBlank(text []byte) bool {
 // is a space that does not break, which keeps the indent of EXPLAIN.
 func writeHTML(w io.Writer, text []byte) {
 	leading := true
-	for _, c := range text {
+	start := 0
+	for i, c := range text {
+		var esc string
 		switch c {
 		case '&':
-			fmt.Fprint(w, "&amp;")
+			esc = "&amp;"
 		case '<':
-			fmt.Fprint(w, "&lt;")
+			esc = "&lt;"
 		case '>':
-			fmt.Fprint(w, "&gt;")
+			esc = "&gt;"
 		case '\n':
-			fmt.Fprint(w, "<br />\n")
+			esc = "<br />\n"
 		case '"':
-			fmt.Fprint(w, "&quot;")
+			esc = "&quot;"
 		case ' ':
 			if leading {
-				fmt.Fprint(w, "&nbsp;")
-			} else {
-				fmt.Fprint(w, " ")
+				esc = "&nbsp;"
 			}
-		default:
-			_, _ = w.Write([]byte{c})
 		}
 		if c != ' ' {
 			leading = false
 		}
+		if esc != "" {
+			_, _ = w.Write(text[start:i])
+			_, _ = io.WriteString(w, esc)
+			start = i + 1
+		}
 	}
+	_, _ = w.Write(text[start:])
 }
 
 // writeHTMLCell writes a cell. psql writes a cell that holds only spaces and
 // tabs as a space that does not break.
 func writeHTMLCell(w io.Writer, text []byte) {
 	if isBlank(text) {
-		fmt.Fprint(w, "&nbsp; ")
+		_, _ = io.WriteString(w, "&nbsp; ")
 		return
 	}
 	writeHTML(w, text)
 }
 
-// writeAsciidoc writes the text with the escape of AsciiDoc for the cell
-// separator, as psql asciidoc_escaped_print does.
+// writeEscaped writes the text, and writes the escape in escapes in place of
+// each byte that has one.
+func writeEscaped(w io.Writer, text []byte, escapes *[256]string) {
+	start := 0
+	for i, c := range text {
+		if esc := escapes[c]; esc != "" {
+			_, _ = w.Write(text[start:i])
+			_, _ = io.WriteString(w, esc)
+			start = i + 1
+		}
+	}
+	_, _ = w.Write(text[start:])
+}
+
+// asciidocEscapes is the escape of AsciiDoc for the cell separator, as psql
+// asciidoc_escaped_print writes it.
+var asciidocEscapes = [256]string{
+	'|': `\|`,
+}
+
+// writeAsciidoc writes the text with the escape of AsciiDoc.
 func writeAsciidoc(w io.Writer, text []byte) {
-	_, _ = w.Write(bytes.ReplaceAll(text, []byte{'|'}, []byte(`\|`)))
+	writeEscaped(w, text, &asciidocEscapes)
 }
 
 // latexEscapes are the escapes of LaTeX, as psql latex_escaped_print writes
 // them. psql writes a newline as a line break, and notes that this is not
 // right.
-var latexEscapes = map[byte]string{
+var latexEscapes = [256]string{
 	'#':  `\#`,
 	'$':  `\$`,
 	'%':  `\%`,
@@ -604,19 +642,16 @@ var latexEscapes = map[byte]string{
 
 // writeLaTeX writes the text with the escapes of LaTeX.
 func writeLaTeX(w io.Writer, text []byte) {
-	start := 0
-	for i, c := range text {
-		if s, ok := latexEscapes[c]; ok {
-			_, _ = w.Write(text[start:i])
-			fmt.Fprint(w, s)
-			start = i + 1
-		}
-	}
-	_, _ = w.Write(text[start:])
+	writeEscaped(w, text, &latexEscapes)
 }
 
-// writeTroff writes the text with the escape of troff for a backslash, as psql
-// troff_ms_escaped_print does.
+// troffEscapes is the escape of troff for a backslash, as psql
+// troff_ms_escaped_print writes it.
+var troffEscapes = [256]string{
+	'\\': `\(rs`,
+}
+
+// writeTroff writes the text with the escape of troff.
 func writeTroff(w io.Writer, text []byte) {
-	_, _ = w.Write(bytes.ReplaceAll(text, []byte{'\\'}, []byte(`\(rs`)))
+	writeEscaped(w, text, &troffEscapes)
 }

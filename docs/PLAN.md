@@ -103,6 +103,7 @@ A line number in D1 to D30 is at `04af38a`.
 | [D77](#d77-reports-go-to-discussions-and-the-repository-takes-no-issues-and-no-pull-requests-decided) | Reports go to Discussions, and the repository takes no issues and no pull requests | Decided |
 | [D78](#d78-tblfmt-builds-for-each-system-that-go-supports-decided) | tblfmt builds for each system that Go supports | Decided |
 | [D79](#d79-go-runewidth-counts-an-emoji-variation-sequence-and-tblfmt-has-no-workaround-supersedes-d41) | go-runewidth counts an emoji variation sequence, and tblfmt has no workaround | Supersedes D41 |
+| [D80](#d80-a-row-shares-one-buffer-and-an-encoder-writes-each-row-in-one-call-decided) | A row shares one buffer, and an encoder writes each row in one call | Decided |
 
 ### D1. psql is the reference for the output. Decided.
 
@@ -694,8 +695,8 @@ usql does not implement `Formatter` and does not call `FormatBytes`, but usql
 users see the `uint8` change. The API changes alone are not a reason to refuse
 a change. See D37. Ken closed the PR with thanks. Two ideas are still useful:
 cache the row styles for each encoder, and reuse the scan buffer between
-batches. They are B34 in [BACKLOG.md](BACKLOG.md). A benchmark of
-memory use on large result sets comes first. usql issue 144 asked for this
+batches. They were B34 in [BACKLOG.md](BACKLOG.md), which D80 finished. A
+benchmark of memory use on large result sets comes first. usql issue 144 asked for this
 work, and usql moved it to its backlog on 2026-09-23 as not measured.
 
 ### D34. The repository carries its agent files, and the skills are copies. Decided. Amended by D38.
@@ -1220,7 +1221,7 @@ Ken asked on 2026-10-31 for benchmarks, and for a `test` module with its own
 `BenchmarkEncode` in `bench_test.go` measures each format at 10,000 and
 1,000,000 rows, and the table formats with a batch of 0 and of 1000 rows. Its
 result set makes each row when the encoder scans it, so the allocations are
-the encoder's. This is the first step of B34.
+the encoder's. This is the first step of B34, which D80 finished.
 
 `BenchmarkWrite` in `test/compare_test.go` writes the same table with tblfmt,
 `text/tabwriter`, `tablewriter`, `go-pretty`, `lipgloss`, `simpletable`,
@@ -1715,6 +1716,72 @@ next. `emojiWidth` added nothing for a sequence next to a U+200D, so the flag
 counted as 1 column. go-runewidth v0.0.32 counts it as 2, as a terminal draws
 it. 109 lines of the golden files are now 1 column narrower, and in the wrapped format two values
 wrap 1 character earlier.
+
+### D80. A row shares one buffer, and an encoder writes each row in one call. Decided.
+
+Certainty: High.
+
+Date: 2026-12-14.
+
+Ken asked on 2026-12-14 to finish B34, and the TODO comments B21, B22, B23
+and B25. No change in this decision changes the output of an encoder.
+`TestPsql` passes, and no golden file changed.
+
+`FormatBytes` copies a run of printable ASCII in one step. Each byte of
+printable ASCII is 1 column wide, so go-runewidth does not measure such a run.
+It measures a run that holds another rune as a whole, as before (D79).
+
+`EscapeFormatter.Format` puts the values of a row in one slice, and their text
+in one buffer. It writes a number, a bool and a time into that buffer with
+`strconv` and `time.Time.AppendFormat`, and not with `fmt.Sprintf`. This
+finishes B21. A value has no tab positions unless its text holds a tab. Then
+`Value.Tabs` is nil, and `MaxWidth` counts the lines of a value by
+`Newlines`.
+
+The formatter has no `sync.Pool`, which B23 and B25 asked for. A pool needs a
+point where the encoder gives a value back. The table encoder keeps a batch
+for the widths, the template encoder keeps every row, and a caller of
+`Format` can keep the values for as long as it wants. PR 18 gave a value back
+too early (D33). One buffer for each row removes most of the allocations that
+a pool removes, and it needs no rule about when a value is free.
+
+B22 asked for `strconv` for a time format that is only a number. Its intent
+was not clear, and `AppendFormat` now writes each time. The comment is gone.
+
+The unaligned, csv, JSON and template encoders collect the bytes of a row,
+and write them with one call. Before, they called `Write` for each part of a
+row. usql gives tblfmt a terminal, a pipe or a file, so each call was a system
+call. The unaligned, csv and JSON encoders still write each row when they read
+it (hard rule 4). The template encoder reads every row first, and it writes
+in parts of 4096 bytes.
+
+The HTML, AsciiDoc, LaTeX and troff writers write each run of text that has
+no escape in one call. LaTeX finds its escapes in an array, and not in a map.
+A writer no longer calls `fmt.Fprintf` for each cell.
+
+PR 18 had two more ideas. The scan destinations are already made once for
+each result set, and each encoder already keeps its line style. So neither
+needs a change.
+
+`BenchmarkEncode` ran 10 times before and after the change, and `benchstat`
+compared the two. Each case is faster, and none is slower. As a geometric
+mean, a case takes 62.8% less time, 39.6% less memory and 72.6% fewer
+allocations. Each format now allocates 6 times for each row, and the wrapped
+format 7 times. 3 of the 6 are the scan of the benchmark result set. At
+1,000,000 rows, these cases changed the most:
+
+| Format | Before | After | Change |
+| --- | --- | --- | --- |
+| latex | 2.51 s | 0.45 s | -82% |
+| csv | 1.12 s | 0.27 s | -76% |
+| unaligned | 1.06 s | 0.27 s | -75% |
+| html | 1.69 s | 0.55 s | -68% |
+| wrapped | 1.90 s | 0.63 s | -67% |
+| aligned | 0.89 s | 0.42 s | -53% |
+| expanded | 1.20 s | 0.66 s | -45% |
+
+The html format made 140 allocations for each row, because it wrote each
+byte with its own slice. It now makes 6.
 
 ## Open questions for Ken
 

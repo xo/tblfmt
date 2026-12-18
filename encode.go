@@ -774,6 +774,15 @@ func lineText(v *Value, l int) []byte {
 // its width. It cuts between two grapheme clusters. As psql does, it takes the
 // first cluster even when that is wider, and then reports the width.
 func cut(text []byte, width int) ([]byte, int) {
+	// note: printable ASCII is 1 column for each byte, and a cluster always
+	// ends before an ASCII byte
+	n := 0
+	for n < len(text) && n < width && ' ' <= text[n] && text[n] <= '~' {
+		n++
+	}
+	if n > 0 && (n == len(text) || n == width && text[n] < utf8.RuneSelf) {
+		return text[:n], n
+	}
 	s := string(text)
 	if w := runewidth.StringWidth(s); w <= width {
 		return text, w
@@ -791,8 +800,15 @@ func cut(text []byte, width int) ([]byte, int) {
 // wide even when the rune alone is 1, such as U+2764 U+FE0F.
 func hasWide(text []byte) bool {
 	prev := rune(-1)
-	for _, r := range string(text) {
+	for i := 0; i < len(text); {
+		r, w := rune(text[i]), 1
+		if r >= utf8.RuneSelf {
+			r, w = utf8.DecodeRune(text[i:])
+		}
+		i += w
 		switch {
+		case r < utf8.RuneSelf:
+			// note: an ASCII character is never 2 columns wide
 		case runewidth.RuneWidth(r) == 2,
 			r == '️' && prev >= 0 && runewidth.StringWidth(string([]rune{prev, r})) == 2:
 			return true
@@ -1082,15 +1098,23 @@ func (enc *ExpandedEncoder) recordLine(n, hwidth int, rule Rule) {
 	case 1:
 		_, _ = enc.w.WriteString(rule.Line)
 	default:
-		_, _ = enc.w.WriteString(rule.Left + rule.Line)
+		_, _ = enc.w.WriteString(rule.Left)
+		_, _ = enc.w.WriteString(rule.Line)
 	}
 	var reclen int
 	if n != 0 {
-		label := "[ RECORD " + strconv.Itoa(n) + " ]"
+		// note: the label is written in the free space of the buffer, and
+		// allocates nothing
+		label := enc.w.AvailableBuffer()
 		if enc.border == 0 {
-			label = "* Record " + strconv.Itoa(n)
+			label = append(label, "* Record "...)
+			label = strconv.AppendInt(label, int64(n), 10)
+		} else {
+			label = append(label, "[ RECORD "...)
+			label = strconv.AppendInt(label, int64(n), 10)
+			label = append(label, " ]"...)
 		}
-		_, _ = enc.w.WriteString(label)
+		_, _ = enc.w.Write(label)
 		reclen = len(label)
 	}
 	if enc.border != 2 {
@@ -1102,14 +1126,14 @@ func (enc *ExpandedEncoder) recordLine(n, hwidth int, rule Rule) {
 	reclen -= hwidth
 	// each part of the separator is drawn only where the label does not
 	// cover it. With xheader_width column, the line ends at the separator
-	parts := []string{" "}
+	parts, np := [3]string{" "}, 1
 	switch {
 	case enc.border > 0 && enc.xheaderColumn:
-		parts = []string{rule.Line, rule.Right}
+		parts, np = [3]string{rule.Line, rule.Right}, 2
 	case enc.border > 0:
-		parts = []string{rule.Line, rule.Middle, rule.Line}
+		parts, np = [3]string{rule.Line, rule.Middle, rule.Line}, 3
 	}
-	for _, s := range parts {
+	for _, s := range parts[:np] {
 		if reclen <= 0 {
 			_, _ = enc.w.WriteString(s)
 		}
@@ -1126,7 +1150,8 @@ func (enc *ExpandedEncoder) recordLine(n, hwidth int, rule Rule) {
 			_, _ = enc.w.WriteString(fill)
 		}
 		if enc.border >= 2 {
-			_, _ = enc.w.WriteString(rule.Line + rule.Right)
+			_, _ = enc.w.WriteString(rule.Line)
+			_, _ = enc.w.WriteString(rule.Right)
 		}
 	}
 	_, _ = enc.w.Write(enc.newline)
@@ -1348,12 +1373,6 @@ func (enc *JSONEncoder) Encode(w io.Writer) error {
 		return ErrResultSetIsNil
 	}
 	var (
-		start = []byte{'['}
-		end   = []byte{']'}
-		open  = []byte{'{'}
-		cls   = []byte{'}'}
-		q     = []byte{'"'}
-		cma   = []byte{','}
 		colon = []byte{':'}
 		// rowNL and valNL start a row and a value. Compact JSON has neither.
 		rowNL, valNL []byte
@@ -1384,85 +1403,58 @@ func (enc *JSONEncoder) Encode(w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	// start
-	if _, err = w.Write(start); err != nil {
-		return err
-	}
-	// write the rows
-	var v *Value
-	var vals []*Value
+	// write the rows. Each row is written with one call when it is read
+	buf := []byte{'['}
 	var count int
 	for enc.resultSet.Next() {
-		if count != 0 {
-			if _, err = w.Write(cma); err != nil {
-				return err
-			}
-		}
-		vals, err = scanAndFormat(enc.resultSet, r, enc.formatter, &count, bf)
+		vals, err := scanAndFormat(enc.resultSet, r, enc.formatter, &count, bf)
 		if err != nil {
 			return err
 		}
-		if _, err = w.Write(rowNL); err != nil {
-			return err
+		if count > 1 {
+			buf = append(buf, ',')
 		}
-		if _, err = w.Write(open); err != nil {
-			return err
-		}
+		buf = append(buf, rowNL...)
+		buf = append(buf, '{')
 		for i := range clen {
-			v = vals[i]
+			v := vals[i]
 			if v == nil {
 				v = enc.empty
 			}
 			// write "column":
-			if _, err = w.Write(valNL); err != nil {
-				return err
-			}
-			if _, err = w.Write(cb[i]); err != nil {
-				return err
-			}
+			buf = append(buf, valNL...)
+			buf = append(buf, cb[i]...)
 			// if the value is raw, write it as is
 			if v.Raw {
-				if _, err = w.Write(v.Buf); err != nil {
-					return err
-				}
+				buf = append(buf, v.Buf...)
 			} else {
-				if _, err = w.Write(q); err != nil {
-					return err
-				}
-				if _, err = w.Write(v.Buf); err != nil {
-					return err
-				}
-				if _, err = w.Write(q); err != nil {
-					return err
-				}
+				buf = append(buf, '"')
+				buf = append(buf, v.Buf...)
+				buf = append(buf, '"')
 			}
 			if i != clen-1 {
-				if _, err = w.Write(cma); err != nil {
-					return err
-				}
+				buf = append(buf, ',')
 			}
 		}
 		// a row that has no columns is {}
 		if clen != 0 {
-			if _, err = w.Write(rowNL); err != nil {
-				return err
-			}
+			buf = append(buf, rowNL...)
 		}
-		if _, err = w.Write(cls); err != nil {
+		buf = append(buf, '}')
+		if _, err := w.Write(buf); err != nil {
 			return err
 		}
+		buf = buf[:0]
 	}
-	err = enc.resultSet.Err()
-	if err != nil {
+	if err := enc.resultSet.Err(); err != nil {
 		return err
 	}
 	// end. A result set that has no rows stays [], with no newline in it.
 	if count != 0 && enc.indent != "" {
-		if _, err = w.Write(enc.newline); err != nil {
-			return err
-		}
+		buf = append(buf, enc.newline...)
 	}
-	_, err = w.Write(end)
+	buf = append(buf, ']')
+	_, err = w.Write(buf)
 	return err
 }
 
@@ -1662,8 +1654,8 @@ func (enc *UnalignedEncoder) Encode(w io.Writer) error {
 				enc.write(ew, v)
 			}
 		}
-		if ew.err != nil {
-			return ew.err
+		if err := ew.flush(); err != nil {
+			return err
 		}
 	}
 	if err := enc.resultSet.Err(); err != nil {
@@ -1700,7 +1692,7 @@ func (enc *UnalignedEncoder) Encode(w io.Writer) error {
 			ew.write(end)
 		}
 	}
-	return ew.err
+	return ew.flush()
 }
 
 // end returns the end of the last line. psql ends it with a newline, and not
@@ -1925,9 +1917,11 @@ func (enc *TemplateEncoder) Encode(w io.Writer) error {
 		Expanded:   enc.expanded,
 		Footer:     footer.String(),
 	}); err != nil {
+		// note: the output before the error is still written
+		_ = ew.flush()
 		return err
 	}
-	return ew.err
+	return ew.flush()
 }
 
 // templateRows returns the rows for a template. psql writes no line for a row
@@ -1959,10 +1953,18 @@ func (nw newlineWriter) Write(p []byte) (int, error) {
 
 // errWriter is a writer that keeps the first error of its writes. After an
 // error, it writes nothing.
+//
+// It collects its writes, and writes them to w in one call on flush, or when
+// it holds flushSize bytes. An encoder that writes each row when it reads it
+// flushes after each row.
 type errWriter struct {
 	w   io.Writer
+	buf []byte
 	err error
 }
+
+// flushSize is the number of bytes at which an errWriter writes to w.
+const flushSize = 4096
 
 // write writes p, and keeps the error.
 func (ew *errWriter) write(p []byte) {
@@ -1972,7 +1974,10 @@ func (ew *errWriter) write(p []byte) {
 // writeRune writes r as UTF-8, and keeps the error. A zero rune is a zero
 // byte, as psql writes fieldsep_zero.
 func (ew *errWriter) writeRune(r rune) {
-	ew.write(utf8.AppendRune(nil, r))
+	if ew.err == nil {
+		ew.buf = utf8.AppendRune(ew.buf, r)
+		ew.check()
+	}
 }
 
 // Write satisfies the io.Writer interface.
@@ -1980,9 +1985,36 @@ func (ew *errWriter) Write(p []byte) (int, error) {
 	if ew.err != nil {
 		return 0, ew.err
 	}
-	n, err := ew.w.Write(p)
-	ew.err = err
-	return n, err
+	ew.buf = append(ew.buf, p...)
+	ew.check()
+	return len(p), ew.err
+}
+
+// WriteString satisfies the io.StringWriter interface.
+func (ew *errWriter) WriteString(s string) (int, error) {
+	if ew.err != nil {
+		return 0, ew.err
+	}
+	ew.buf = append(ew.buf, s...)
+	ew.check()
+	return len(s), ew.err
+}
+
+// check flushes when the buffer holds flushSize bytes.
+func (ew *errWriter) check() {
+	if len(ew.buf) >= flushSize {
+		_ = ew.flush()
+	}
+}
+
+// flush writes the collected bytes to w, and keeps the error. It returns the
+// first error of the writer.
+func (ew *errWriter) flush() error {
+	if ew.err == nil && len(ew.buf) != 0 {
+		_, ew.err = ew.w.Write(ew.buf)
+		ew.buf = ew.buf[:0]
+	}
+	return ew.err
 }
 
 // EncodeAll encodes each result set to the writer with the options of the

@@ -205,8 +205,10 @@ func v(s string, check int) escTest {
 	}
 	v := &Value{
 		Buf:   buf,
-		Tabs:  [][][2]int{tabs},
 		Width: width,
+	}
+	if tabs != nil {
+		v.Tabs = [][][2]int{tabs}
 	}
 	return escTest{s, v, check}
 }
@@ -535,7 +537,7 @@ func TestFormatBytesClusters(t *testing.T) {
 		// side of it
 		{"escape between clusters", "👍🏽\a👍🏽", false, 2 + 4 + 2, nil, nil},
 		{"tab after a cluster", "👍🏽\t👍🏽", false, 2, nil, [][][2]int{{{8, 2}}}},
-		{"newline after a cluster", "👍🏽\n👍🏽👍🏽", false, 4, []int{2}, [][][2]int{nil, nil}},
+		{"newline after a cluster", "👍🏽\n👍🏽👍🏽", false, 4, []int{2}, nil},
 		{"raw", "👍🏽,👍🏽", true, 5, nil, nil},
 	}
 	for _, test := range tests {
@@ -551,9 +553,6 @@ func TestFormatBytesClusters(t *testing.T) {
 			}
 			if !reflect.DeepEqual(lines, test.lines) {
 				t.Errorf("expected line widths %v, got: %v", test.lines, lines)
-			}
-			if test.tabs == nil {
-				test.tabs = make([][][2]int, 1)
 			}
 			if !reflect.DeepEqual(v.Tabs, test.tabs) {
 				t.Errorf("expected tabs %v, got: %v", test.tabs, v.Tabs)

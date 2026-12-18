@@ -13,44 +13,8 @@ There is no known fault in the encoders.
 
 ## TODO and FIXME comments
 
-### B21. `fmt.go`, in `format`: time formatting.
-
-- Text: `// TODO: change time to v.AppendFormat() + pool`.
-- Plain description: format a time into a pooled buffer with `AppendFormat`,
-  and not with `Format`, to save allocations.
-
-### B22. `fmt.go`, in `format`: numeric times.
-
-- Text: `// TODO: use strconv.Format* for numeric times`.
-- Plain description: use `strconv` for a time format that is only a number.
-  The intent is not clear from the code.
-
-### B23. `fmt.go`, in `format`: buffer pool.
-
-- Text: `// TODO: use a pool`.
-- Plain description: reuse value buffers from a pool in `format`.
-
-### B25. `fmt.go`, in `encode`: buffer pool for encoded values.
-
-- Text: `// TODO: use a pool`.
-- Plain description: reuse buffers in `encode` as well.
+There is no TODO or FIXME comment in the code.
 
 ## Deferred work
 
-### B34. Make the encoders faster, and allocate less.
-
-- Source: PR 18 (nineinchnick, 2021), closed on 2026-09-27. See D33 in
-  [PLAN.md](PLAN.md). usql issue 144 asked for this work.
-- Measure with `BenchmarkEncode` in `bench_test.go`, before and after each
-  change, as "Tests" in `AGENTS.md` says. D59 added it.
-- Measured on 2026-10-31: 10,000 rows of an integer, 100 bytes of text and a
-  float cost about 0.9 µs and 18 allocations for each row in the aligned
-  format. `FormatBytes` took more than half of the time. It handles one rune
-  at a time, and it converts each run of text to a string to measure it. A run
-  of printable ASCII can be copied at once, and its width is its length. A
-  number goes through `fmt.Sprintf` and is copied again. Each value allocates
-  its tab positions even when it has no tab.
-- The latex format is the slowest: 2.3 s for 1,000,000 rows. `writeLaTeX`
-  looks up each byte in a map, and writes each escape with `fmt.Fprint`.
-- An idea from PR 18 keeps the API: reuse the scan buffer between batches.
-- Do not pool a `*Value` while a batch or a template still holds it.
+There is no deferred work.

@@ -11,7 +11,7 @@ import (
 // encoder runs. Each row holds an integer, 100 bytes of text and a float. The
 // table formats, expanded and markdown also run with a batch of 1000 rows
 // (WithCount), which keeps fewer rows in memory.
-// See B34 in docs/BACKLOG.md.
+// See D80 in docs/PLAN.md.
 //
 // Run it with:
 //
