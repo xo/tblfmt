@@ -7,7 +7,7 @@ names the decision that replaced it.
 
 Each heading carries a status after the title: `Decided`, `Amends Dn`,
 `Amended by Dn`, `Superseded by Dn` or `Conflicts with Dn`. The open questions
-for Ken are at the end.
+for the maintainers are at the end.
 
 D1 to D30 were written on 2026-09-27 from the history of the repository, from
 `ff80f92` (2018-06-23) to `04af38a` (2026-09-23). Each of them gives the
@@ -59,7 +59,7 @@ A line number in D1 to D30 is at `04af38a`.
 | [D33](#d33-pr-18-is-closed-and-its-ideas-that-keep-the-api-wait-for-a-benchmark-decided) | PR 18 is closed, and its ideas that keep the API wait for a benchmark | Decided |
 | [D34](#d34-the-repository-carries-its-agent-files-and-the-skills-are-copies-decided-amended-by-d38) | The repository carries its agent files, and the skills are copies | Decided. Amended by D38 |
 | [D35](#d35-every-text-that-a-person-reads-is-written-in-plain-english-decided) | Every text that a person reads is written in plain English | Decided |
-| [D36](#d36-an-agent-stages-a-change-and-ken-commits-it-decided) | An agent stages a change, and Ken commits it | Decided |
+| [D36](#d36-an-agent-stages-a-change-and-a-maintainer-commits-it-decided) | An agent stages a change, and a maintainer commits it | Decided |
 | [D37](#d37-tblfmt-makes-no-promise-of-backward-compatibility-decided) | tblfmt makes no promise of backward compatibility | Decided |
 | [D38](#d38-the-agent-rules-are-in-agentsmd-and-claudemd-imports-them-amends-d34) | The agent rules are in AGENTS.md, and CLAUDE.md imports them | Amends D34 |
 | [D39](#d39-a-value-is-measured-by-grapheme-cluster-and-not-rune-by-rune-as-psql-does-decided-amended-by-d41) | A value is measured by grapheme cluster, and not rune by rune as psql does | Decided. Amended by D41 |
@@ -431,12 +431,12 @@ escapes each header and cell with `html.EscapeString`. `a4a1779` removed the
 Reason not recorded. The title of `c8da282` says only "Initial work on
 removing {text,html}/template".
 
-Reason, from Ken on 2026-10-31: speed, and the escapes, which were hard to get
-right in a template. A Go func with `fmt.Fprint` was as easy to write as a
-template, and Ken does not like to write Go templates. The templates were
-simple enough that the change made little difference. The comments kept the
-text of the templates that the funcs replaced. D64 replaced the html and
-asciidoc funcs with ports of psql, and their comments went.
+Reason, from a maintainer on 2026-10-31: speed, and the escapes, which were
+hard to get right in a template. A Go func with `fmt.Fprint` was as easy to
+write as a template, and a maintainer does not like to write Go templates. The
+templates were simple enough that the change made little difference. The
+comments kept the text of the templates that the funcs replaced. D64 replaced
+the html and asciidoc funcs with ports of psql, and their comments went.
 
 ### D21. A `table` format writes an upper case table with no borders. Decided.
 
@@ -488,8 +488,9 @@ why each setting is pinned. It does not say why the package moved to v2. It
 changes the two things together, and it does not say whether one needs the
 other.
 
-Reason, from Ken on 2026-10-31: `encoding/json/v2` is in the standard library
-from Go 1.27, so tblfmt uses it. The minimum Go version follows from that.
+Reason, from a maintainer on 2026-10-31: `encoding/json/v2` is in the standard
+library from Go 1.27, so tblfmt uses it. The minimum Go version follows from
+that.
 
 ### D24. csv applies `numericlocale` with quotes, and JSON ignores it. Decided.
 
@@ -619,8 +620,8 @@ inside a compact row.
 
 Certainty: High.
 
-Date: 2026-09-27. The change is staged, and Ken reviews it before it is
-committed.
+Date: 2026-09-27. The change is staged, and a maintainer reviews it before it
+is committed.
 
 SQL permits a result set that has no columns, and psql writes one. `select;`
 returns one row with no values, and `select from pg_class where false;`
@@ -668,8 +669,9 @@ a commit older than D23, and both were below the usql versions. Every tblfmt
 test passes with v0.0.30 and v0.42.0. The usql, dbmeta, Gemini and DeepSeek
 reviews all recommended the same action.
 
-Ken closed both PRs, and tblfmt moved to v0.0.30 and v0.42.0. A version above
-the usql version forces usql up, so a bump above it needs a reason.
+A maintainer closed both PRs, and tblfmt moved to v0.0.30 and v0.42.0. A
+version above the usql version forces usql up, so a bump above it needs a
+reason.
 
 The removal of `.github/dependabot.yml` is staged, and no entry records who
 made that choice or why. It is an open question below.
@@ -693,11 +695,12 @@ the output, or are faults:
 
 usql does not implement `Formatter` and does not call `FormatBytes`, but usql
 users see the `uint8` change. The API changes alone are not a reason to refuse
-a change. See D37. Ken closed the PR with thanks. Two ideas are still useful:
-cache the row styles for each encoder, and reuse the scan buffer between
-batches. They were B34 in [BACKLOG.md](BACKLOG.md), which D80 finished. A
-benchmark of memory use on large result sets comes first. usql issue 144 asked for this
-work, and usql moved it to its backlog on 2026-09-23 as not measured.
+a change. See D37. A maintainer closed the PR with thanks. Two ideas are still
+useful: cache the row styles for each encoder, and reuse the scan buffer
+between batches. They were B34 in [BACKLOG.md](BACKLOG.md), which D80 finished.
+A benchmark of memory use on large result sets comes first. usql issue 144
+asked for this work, and usql moved it to its backlog on 2026-09-23 as not
+measured.
 
 ### D34. The repository carries its agent files, and the skills are copies. Decided. Amended by D38.
 
@@ -729,11 +732,11 @@ Certainty: High.
 
 Date: 2026-09-27.
 
-Ken added the `simple-english` skill and asked that it apply to all user
-facing documentation and code comments. It covers the README, the documents
-in `docs/`, the Go doc comments, the comments in the code, error messages and
-commit messages. The first pass rewrote the comments in every Go file and the
-README. It changed no code, no identifier and no string value.
+A maintainer added the `simple-english` skill and asked that it apply to all
+user facing documentation and code comments. It covers the README, the
+documents in `docs/`, the Go doc comments, the comments in the code, error
+messages and commit messages. The first pass rewrote the comments in every Go
+file and the README. It changed no code, no identifier and no string value.
 
 The pass found comments that were wrong about the code. The clear ones were
 corrected. The others, and the faults in the code under them, are in
@@ -742,16 +745,15 @@ corrected. The others, and the faults in the code under them, are in
 The values of the error constants did not change, because a caller can
 compare with the text.
 
-### D36. An agent stages a change, and Ken commits it. Decided.
+### D36. An agent stages a change, and a maintainer commits it. Decided.
 
 Certainty: High.
 
 Date: 2026-09-27.
 
-An agent does not commit, push or tag in this repository. It stages the
-change with `git add` and gives a proposed commit message. Ken reviews the
-staged change and commits it. `AGENTS.md` holds the rule, as standing
-rule 1.
+An agent does not commit, push or tag in this repository. It stages the change
+with `git add` and gives a proposed commit message. A maintainer reviews the
+staged change and commits it. `AGENTS.md` holds the rule, as standing rule 1.
 
 ### D37. tblfmt makes no promise of backward compatibility. Decided.
 
@@ -759,8 +761,8 @@ Certainty: High.
 
 Date: 2026-09-27.
 
-Ken said that none of the xo projects make a promise about their APIs. The
-code is idiomatic Go, but the xo projects do not follow the compatibility
+A maintainer said that none of the xo projects make a promise about their APIs.
+The code is idiomatic Go, but the xo projects do not follow the compatibility
 promise of the Go project.
 
 A change can rename or remove an exported identifier, or add a method to an
@@ -777,15 +779,15 @@ Certainty: High.
 
 Date: 2026-09-27.
 
-Ken set one agent layout for every xo repository. dbmeta D110 records it.
-Codex reads `AGENTS.md`, so `AGENTS.md` holds the rules. `CLAUDE.md` is an
+A maintainer set one agent layout for every xo repository. dbmeta D110 records
+it. Codex reads `AGENTS.md`, so `AGENTS.md` holds the rules. `CLAUDE.md` is an
 ordinary file that holds one line, `@AGENTS.md`, which Claude Code imports. It
 is not a symbolic link, for the reason in D34.
 
 `AGENTS.md` starts with three standing rules: stage changes and commit only
-when Ken says so, load `simple-english` before writing text that a person
-reads, and load `go-pedantry` before writing or reviewing Go code. A rule of
-the project wins where it conflicts with `go-pedantry`.
+when a maintainer says so, load `simple-english` before writing text that a
+person reads, and load `go-pedantry` before writing or reviewing Go code. A
+rule of the project wins where it conflicts with `go-pedantry`.
 
 This replaces item 1 of D34, which said that the rules were in `CLAUDE.md`
 and that there was no `AGENTS.md`.
@@ -797,9 +799,9 @@ Certainty: High.
 Date: 2026-10-28.
 
 A grapheme cluster is the group of runes that a terminal draws as one
-character. Ken saw a column in usql that did not line up, and asked for the
-alignment to be fixed where possible. He does not want tblfmt to follow psql
-here, because psql counts each rune too.
+character. A maintainer saw a column in usql that did not line up, and asked
+for the alignment to be fixed where possible. He does not want tblfmt to follow
+psql here, because psql counts each rune too.
 
 `FormatBytes` added the width of each rune. An emoji with a skin tone, such as
 U+1F44D U+1F3FD, is two wide runes, so it was counted 4 columns wide and a
@@ -816,7 +818,7 @@ a column with such a cluster does not line up.
 One case is still wrong. go-runewidth counts a character that is text by
 default followed by U+FE0F, such as U+2764 U+FE0F, as 1 column, and a
 terminal draws it 2 wide. That fault is in go-runewidth. It is B38 in
-[BACKLOG.md](BACKLOG.md). Ken reports it upstream.
+[BACKLOG.md](BACKLOG.md). A maintainer reports it upstream.
 
 `TestFormatBytesClusters` and `TestEncodeClusters` hold the cases. "Differences
 from `psql`" in `README.md` lists this difference.
@@ -851,11 +853,11 @@ Certainty: High.
 
 Date: 2026-10-28.
 
-D39 left one case wrong: go-runewidth v0.0.31 counts a narrow base followed
-by U+FE0F, such as U+2764 U+FE0F, as 1 column. Ken saw the emoji golden
-tables in a terminal, and the borders after such a sequence did not line up.
-He does not maintain go-runewidth, and a `replace` in `go.mod` does not reach
-a module that imports tblfmt. So tblfmt has a temporary workaround.
+D39 left one case wrong: go-runewidth v0.0.31 counts a narrow base followed by
+U+FE0F, such as U+2764 U+FE0F, as 1 column. A maintainer saw the emoji golden
+tables in a terminal, and the borders after such a sequence did not line up. He
+does not maintain go-runewidth, and a `replace` in `go.mod` does not reach a
+module that imports tblfmt. So tblfmt has a temporary workaround.
 
 `emojiWidth` in `emoji.go` adds 1 column for each base followed by U+FE0F that
 go-runewidth counts as 1 column. The bases come from
@@ -864,8 +866,8 @@ that U+200D joins to another emoji is not counted, because go-runewidth
 already counts the joined cluster as 2. `emojiWidth` asks go-runewidth for the
 width of each sequence, so it adds nothing once go-runewidth is fixed.
 
-Each golden file is the same, byte for byte, as the output of tblfmt built
-with the patch that Ken sends to go-runewidth. `TestGoldenAlignment` counts
+Each golden file is the same, byte for byte, as the output of tblfmt built with
+the patch that a maintainer sends to go-runewidth. `TestGoldenAlignment` counts
 these sequences as 2 columns too, so it fails on the golden files that D40
 wrote. B38 in [BACKLOG.md](BACKLOG.md) says how to remove the workaround.
 
@@ -875,9 +877,9 @@ Certainty: High.
 
 Date: 2026-10-29.
 
-Ken decided to remove the pager from tblfmt completely. usql runs it in a new
-package, `usql/pager`. An encoder writes only to the `io.Writer` that the
-caller gives it.
+A maintainer decided to remove the pager from tblfmt completely. usql runs it
+in a new package, `usql/pager`. An encoder writes only to the `io.Writer` that
+the caller gives it.
 
 This change removes the options `WithPager`, `WithMinPagerWidth` and
 `WithMinPagerHeight`, the funcs `startPager`, `checkErr` and `pagerOpts`, and
@@ -920,12 +922,12 @@ not graphic. So tblfmt escaped text that a terminal draws:
 5. The private use characters, such as the Nerd Font and Powerline icons.
 6. A character that Unicode 18 added. Go 1.27 knows Unicode 17.
 
-psql 18.6 escapes only a control character, U+0000 to U+001F, U+007F and
-U+0080 to U+009F, and writes each other rune as it is. The fault came up on
-2026-10-30, when the rline session asked about the width of a flag. Ken
-decided that tblfmt follows psql. `FormatBytes` now
-escapes a rune only when `unicode.IsControl` is true. A control character is
-below U+00A0, so the `\U00000000` form went.
+psql 18.6 escapes only a control character, U+0000 to U+001F, U+007F and U+0080
+to U+009F, and writes each other rune as it is. The fault came up on
+2026-10-30, when the rline session asked about the width of a flag. A
+maintainer decided that tblfmt follows psql. `FormatBytes` now escapes a rune
+only when `unicode.IsControl` is true. A control character is below U+00A0, so
+the `\U00000000` form went.
 
 tblfmt now also writes the invisible characters as psql does. These are the
 soft hyphen, the zero width space, the word joiner, U+FEFF, U+2028, U+2029
@@ -947,9 +949,9 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken answered open questions 1 and 2 on 2026-10-31: tblfmt follows psql. The
-table encoder now follows `print_aligned_text` in `src/fe_utils/print.c` of
-PostgreSQL 18, one branch at a time:
+A maintainer answered open questions 1 and 2 on 2026-10-31: tblfmt follows
+psql. The table encoder now follows `print_aligned_text` in
+`src/fe_utils/print.c` of PostgreSQL 18, one branch at a time:
 
 1. psql pads a left aligned value only when a border, a newline mark or
    another column follows it. So the last column of a table with a border of
@@ -986,7 +988,7 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken answered open question 3 on 2026-10-31: tblfmt follows psql. The
+A maintainer answered open question 3 on 2026-10-31: tblfmt follows psql. The
 expanded encoder now follows `print_aligned_vertical` in
 `src/fe_utils/print.c`:
 
@@ -1010,16 +1012,16 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken decided on 2026-10-31 that tblfmt follows psql in escaping. In a table, a
-control character below U+0080 is `\x` and two upper case hex digits, such
-as `\x07`, and one from U+0080 is `\u` and four upper case hex digits.
+A maintainer decided on 2026-10-31 that tblfmt follows psql in escaping. In a
+table, a control character below U+0080 is `\x` and two upper case hex digits,
+such as `\x07`, and one from U+0080 is `\u` and four upper case hex digits.
 U+000D stays `\r`. Before, tblfmt wrote `\a`, `\b`, `\v` and `\f`, and lower
 case hex digits. B39 is fixed. JSON keeps its own escapes.
 
-Ken also decided that tblfmt differs from psql where that draws Unicode text
-correctly and lines it up in a terminal, such as emoji and flags. D39 and D41
-are cases of this rule. A new case follows the same rule, and needs a
-decision of its own only where it changes what tblfmt escapes.
+A maintainer also decided that tblfmt differs from psql where that draws
+Unicode text correctly and lines it up in a terminal, such as emoji and flags.
+D39 and D41 are cases of this rule. A new case follows the same rule, and needs
+a decision of its own only where it changes what tblfmt escapes.
 
 ### D47. The caller sets the separator between result sets, and JSON is compact. Supersedes D30.
 
@@ -1027,9 +1029,9 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken answered open question 4 on 2026-10-31. Each encoder has the option
-`WithResultSetSeparator`, so that the caller decides what `EncodeAll` writes
-between two result sets. The default of each encoder is the newline, as
+A maintainer answered open question 4 on 2026-10-31. Each encoder has the
+option `WithResultSetSeparator`, so that the caller decides what `EncodeAll`
+writes between two result sets. The default of each encoder is the newline, as
 before.
 
 The JSON encoder writes compact JSON by default, with each result set as one
@@ -1042,8 +1044,8 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken answered open question 5 on 2026-10-31. psql writes one blank line after
-an aligned table, and tblfmt does not. This is a deliberate difference.
+A maintainer answered open question 5 on 2026-10-31. psql writes one blank line
+after an aligned table, and tblfmt does not. This is a deliberate difference.
 tblfmt makes the table formats of psql, but usql is the client that matches
 psql, so usql writes the line. "Differences from `psql`" in `README.md` lists
 it.
@@ -1054,11 +1056,11 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken answered open question 8 on 2026-10-31. `.golangci.yml` follows dburl,
-dbmeta and dbimp: `default: all`, with each disabled linter and its reason
-beside it. depguard allows only the standard library and the three modules
-of hard rule 6. The formatters are gofmt and goimports. A lint job in CI
-installs golangci-lint v2.14.0, which is pinned so that a new release cannot
+A maintainer answered open question 8 on 2026-10-31. `.golangci.yml` follows
+dburl, dbmeta and dbimp: `default: all`, with each disabled linter and its
+reason beside it. depguard allows only the standard library and the three
+modules of hard rule 6. The formatters are gofmt and goimports. A lint job in
+CI installs golangci-lint v2.14.0, which is pinned so that a new release cannot
 turn on a linter that nobody chose. The job also runs `gofmt -l .`.
 
 The findings that were real defects got a code change. A template writer did
@@ -1073,7 +1075,7 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken answered open question 6 on 2026-10-31. `62d9721` removed
+A maintainer answered open question 6 on 2026-10-31. `62d9721` removed
 `.github/dependabot.yml`, and it stays off. D32 ties each dependency to the
 version that usql requires, and Dependabot would move a dependency past it.
 
@@ -1084,7 +1086,7 @@ Certainty: High.
 Date: 2026-10-31.
 
 On 2026-09-27, usql asked for an exported `type Numeric string`, so that a
-numeric or money column is right aligned as in psql. Ken decided on
+numeric or money column is right aligned as in psql. A maintainer decided on
 2026-10-31 that `Numeric` is not the right design, and that tblfmt does not
 add it. He has not chosen another design yet.
 
@@ -1101,8 +1103,8 @@ separator is `\` or `.`. The source is `csv_print_field` in
 tab. For the golden case `multi/28`, psql writes `14,a<TAB>b<TAB>c<TAB>d,x`,
 and tblfmt writes `14,"a<TAB>b<TAB>c<TAB>d",x`.
 
-Ken decided on 2026-10-31 that psql is wrong here, and that tblfmt keeps
-quoting such a field. "Differences from `psql`" in `README.md` lists it.
+A maintainer decided on 2026-10-31 that psql is wrong here, and that tblfmt
+keeps quoting such a field. "Differences from `psql`" in `README.md` lists it.
 
 ### D53. The caller chooses the separator between unaligned result sets. Decided.
 
@@ -1111,9 +1113,9 @@ Certainty: High.
 Date: 2026-10-31.
 
 psql 18.6 writes no line between two result sets in the unaligned and csv
-formats. tblfmt writes the newline by default. Ken decided on 2026-10-31 that
-the client chooses this with `WithResultSetSeparator` (D47), so `FromMap` does
-not set it. "Differences from `psql`" in `README.md` lists it.
+formats. tblfmt writes the newline by default. A maintainer decided on
+2026-10-31 that the client chooses this with `WithResultSetSeparator` (D47), so
+`FromMap` does not set it. "Differences from `psql`" in `README.md` lists it.
 
 ### D54. The template formats escape a control character. Decided.
 
@@ -1126,8 +1128,8 @@ writes a control character as it is. The source is `html_escaped_print` and
 `asciidoc_escaped_print` in `src/fe_utils/print.c`. tblfmt escapes a control
 character in these formats as it does in a table, so U+0008 is `\x08`.
 
-Ken decided on 2026-10-31 that the escapes are correct and psql is wrong
-here. "Differences from `psql`" in `README.md` lists it.
+A maintainer decided on 2026-10-31 that the escapes are correct and psql is
+wrong here. "Differences from `psql`" in `README.md` lists it.
 
 ### D55. WithFormatterOptions returns an error for a formatter it cannot change. Decided.
 
@@ -1136,9 +1138,9 @@ Certainty: High.
 Date: 2026-10-31.
 
 `WithFormatterOptions` asserted that the formatter of the encoder is an
-`EscapeFormatter`, and did not check the assertion. After `WithFormatter` set
-a formatter of another type, the encoder panicked. Ken decided on 2026-10-31
-to fix this without a change to the API. The option now returns
+`EscapeFormatter`, and did not check the assertion. After `WithFormatter` set a
+formatter of another type, the encoder panicked. A maintainer decided on
+2026-10-31 to fix this without a change to the API. The option now returns
 `ErrFormatterIsNotEscapeFormatter`, and the constructor of the encoder returns
 that error. `TestWithFormatterOptionsError` holds the cases.
 
@@ -1148,10 +1150,11 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken decided on 2026-10-31 that the psql format `wrapped` is an option of the
-table encoder, and not an encoder of its own. `WithWrapWidth` sets the width
-for the table and the expanded encoders. `FromMap` reads `format: wrapped`,
-and takes the width from `columns` or from the terminal, as psql does.
+A maintainer decided on 2026-10-31 that the psql format `wrapped` is an option
+of the table encoder, and not an encoder of its own. `WithWrapWidth` sets the
+width for the table and the expanded encoders. `FromMap` reads `format:
+wrapped`, and takes the width from `columns` or from the terminal, as psql
+does.
 
 The encoders follow psql in `src/fe_utils/print.c`. The table encoder makes
 the column with the highest ratio of its maximum width to its average width
@@ -1179,10 +1182,10 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken decided on 2026-10-31 that tblfmt supports each format that psql 18
-names: aligned, asciidoc, csv, html, latex, latex-longtable, troff-ms,
-unaligned and wrapped. `FromMap` takes each of them. The formats json,
-vertical and table are tblfmt formats.
+A maintainer decided on 2026-10-31 that tblfmt supports each format that psql
+18 names: aligned, asciidoc, csv, html, latex, latex-longtable, troff-ms,
+unaligned and wrapped. `FromMap` takes each of them. The formats json, vertical
+and table are tblfmt formats.
 
 `WriteLaTeXTo`, `WriteLaTeXLongtableTo` and `WriteTroffMSTo` in `template.go`
 follow `print_latex_text`, `print_latex_longtable_text`,
@@ -1204,10 +1207,10 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken decided on 2026-10-31 that the JSON encoder does nothing for the options
-`WithSummary` and `WithWidths`. The FIXME in `WithSummary` asked for a summary
-in each encoder. The template encoder takes a summary since D57, so B26 is
-fixed.
+A maintainer decided on 2026-10-31 that the JSON encoder does nothing for the
+options `WithSummary` and `WithWidths`. The FIXME in `WithSummary` asked for a
+summary in each encoder. The template encoder takes a summary since D57, so B26
+is fixed.
 
 ### D59. tblfmt has benchmarks, and a module that compares it with other packages. Decided.
 
@@ -1215,8 +1218,8 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken asked on 2026-10-31 for benchmarks, and for a `test` module with its own
-`go.mod` that compares tblfmt with other packages that write tables.
+A maintainer asked on 2026-10-31 for benchmarks, and for a `test` module with
+its own `go.mod` that compares tblfmt with other packages that write tables.
 
 `BenchmarkEncode` in `bench_test.go` measures each format at 10,000 and
 1,000,000 rows, and the table formats with a batch of 0 and of 1000 rows. Its
@@ -1227,7 +1230,7 @@ the encoder's. This is the first step of B34, which D80 finished.
 `text/tabwriter`, `tablewriter`, `go-pretty`, `lipgloss`, `simpletable`,
 `rodaine/table` and `aquasecurity/table`. `TestWrite` runs in CI, so that a
 change to the API of one of them is found. The module replaces tblfmt with
-the code of the checkout. Hard rule 6 is about the root module, and Ken's
+the code of the checkout. Hard rule 6 is about the root module, and that
 request covers the packages of the `test` module. `test/.golangci.yml` allows
 them in depguard. "Comparison with other packages" in `README.md` holds the
 features and the results.
@@ -1243,13 +1246,12 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken stated on 2026-10-31 that the `vertical` format is the layout that the
-`mysql` command line client writes for a query that ends with `\G`. tblfmt
-has it so that a usql user has each feature of the other clients, or more.
-The mysql client is not a reference for the bytes, as psql is (hard rule 1).
-tblfmt keeps the rules of psql in this format too, such as the null text of
-the `null` variable, and the escapes of D54. A caller can change them with
-the options.
+A maintainer stated on 2026-10-31 that the `vertical` format is the layout that
+the `mysql` command line client writes for a query that ends with `\G`. tblfmt
+has it so that a usql user has each feature of the other clients, or more. The
+mysql client is not a reference for the bytes, as psql is (hard rule 1). tblfmt
+keeps the rules of psql in this format too, such as the null text of the `null`
+variable, and the escapes of D54. A caller can change them with the options.
 
 The client writes `print_table_data_vertically` in `client/mysql.cc`, and
 MySQL and MariaDB have the same code. Before each row it writes
@@ -1257,9 +1259,9 @@ MySQL and MariaDB have the same code. Before each row it writes
 each column as `%*s: `, with the name right aligned to the longest name, and
 then the value, or `NULL` for a null value.
 
-Ken decided on 2026-10-31 that tblfmt right aligns the names too. It aligns
-them by display width and not by bytes, as D46 asks. With `tuples_only`, it
-writes no names, as mysql does with `--skip-column-names`.
+A maintainer decided on 2026-10-31 that tblfmt right aligns the names too. It
+aligns them by display width and not by bytes, as D46 asks. With `tuples_only`,
+it writes no names, as mysql does with `--skip-column-names`.
 `TestEncodeVertical` holds the output of the MariaDB 13.0.2 client.
 
 ### D61. The options stay small, and a caller changes the escapes with a formatter. Decided.
@@ -1268,10 +1270,10 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken decided on 2026-10-31 that `WithWidths` sets the width of a column only in
-the table encoders, because only they pad a column. The unaligned and
-template encoders ignore it, as the JSON encoder does (D58). The FIXME
-comments that asked for widths there went. B27 and B28 are closed.
+A maintainer decided on 2026-10-31 that `WithWidths` sets the width of a column
+only in the table encoders, because only they pad a column. The unaligned and
+template encoders ignore it, as the JSON encoder does (D58). The FIXME comments
+that asked for widths there went. B27 and B28 are closed.
 
 A caller that wants other escapes passes a formatter of its own with
 `WithFormatter`. tblfmt adds no option to choose the escaped characters. B24
@@ -1283,8 +1285,8 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken asked on 2026-10-31 for CI on Windows and macOS. The test job runs on
-`ubuntu-latest`, `windows-latest` and `macos-latest`.
+A maintainer asked on 2026-10-31 for CI on Windows and macOS. The test job runs
+on `ubuntu-latest`, `windows-latest` and `macos-latest`.
 
 An encoder writes the newline of the platform by default, which is `\r\n` on
 Windows (`tblfmt.go`). `TestMain` in `main_test.go` sets the newline to `\n`,
@@ -1301,7 +1303,7 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken decided on 2026-10-31 that a caller needs a general way to set the
+A maintainer decided on 2026-10-31 that a caller needs a general way to set the
 alignment of a column by its type, before the encoder reads a row, and not a
 `Numeric` type (D51). `WithColumnAlign` takes a func that gets the
 `*sql.ColumnType` of each column, and returns the alignment and true, or false
@@ -1321,9 +1323,9 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken decided on 2026-10-31 that tblfmt compares the html and asciidoc formats
-with psql and follows it, and that each format has the expanded form that
-psql has. `WriteHTMLTo` and `WriteAsciidocTo` are now ports of
+A maintainer decided on 2026-10-31 that tblfmt compares the html and asciidoc
+formats with psql and follows it, and that each format has the expanded form
+that psql has. `WriteHTMLTo` and `WriteAsciidocTo` are now ports of
 `print_html_text`, `print_html_vertical`, `print_asciidoc_text` and
 `print_asciidoc_vertical`. They read the border, the title, the footer, the
 alignments and `tuples_only`. B11, B12, B13 and B14 are fixed. The escapes of
@@ -1340,14 +1342,14 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-Ken asked on 2026-10-31 for a permanent comparison with psql. A test of that
-kind was removed in 2021 (D1). `internal.PsqlEncode`, which it called, was
-removed on 2026-10-31, because nothing called it.
-`TestPsql` in `test/psql_test.go` runs each query with psql 18 and with tblfmt,
-on the same server, and compares the bytes. It reads the URL of the server
-from `DBMETA_POSTGRES`, and skips when that is not set. The queries are plain
-SELECT statements that make no table. Each case leaves out what a decision
-makes different from psql: D39, D48, D52 and D54.
+A maintainer asked on 2026-10-31 for a permanent comparison with psql. A test
+of that kind was removed in 2021 (D1). `internal.PsqlEncode`, which it called,
+was removed on 2026-10-31, because nothing called it. `TestPsql` in
+`test/psql_test.go` runs each query with psql 18 and with tblfmt, on the same
+server, and compares the bytes. It reads the URL of the server from
+`DBMETA_POSTGRES`, and skips when that is not set. The queries are plain SELECT
+statements that make no table. Each case leaves out what a decision makes
+different from psql: D39, D48, D52 and D54.
 
 The server comes from `dbrun` in dbmeta, as dbmeta D68 says each database
 must. The job `psql` in CI checks out dbmeta at the commit that dbimp pins,
@@ -1360,12 +1362,12 @@ Certainty: High.
 
 Date: 2026-10-31.
 
-D2 reads the rows in batches, and draws the header with the widths of the
-first batch. A later batch that holds a wider value is wider than the header
-above it. Ken decided this when he wrote the package, and confirmed it on
+D2 reads the rows in batches, and draws the header with the widths of the first
+batch. A later batch that holds a wider value is wider than the header above
+it. A maintainer decided this when the package was written, and confirmed it on
 2026-10-31: it is the cost of streaming. A usql user seldom streams a large
-query to the terminal, and usually stops it before the table changes width.
-B19 is closed.
+query to the terminal, and usually stops it before the table changes width. B19
+is closed.
 
 ### D67. A caller writes a binary value as text, with WithBytesFormat. Decided.
 
@@ -1373,12 +1375,12 @@ Certainty: High.
 
 Date: 2026-11-04.
 
-Ken decided on 2026-11-04 that tblfmt has a hook to write a binary column as
-text, because usql needs it. tblfmt wrote a `[]byte` value as text, the same as
-a string, and escaped each byte that is not valid UTF-8. So a bytea value of
-PostgreSQL came out as escapes, where psql writes `\x0102ff`. Nothing tells
-binary data from text, because some drivers, such as the MySQL one, return
-text as `[]byte` too.
+A maintainer decided on 2026-11-04 that tblfmt has a hook to write a binary
+column as text, because usql needs it. tblfmt wrote a `[]byte` value as text,
+the same as a string, and escaped each byte that is not valid UTF-8. So a bytea
+value of PostgreSQL came out as escapes, where psql writes `\x0102ff`. Nothing
+tells binary data from text, because some drivers, such as the MySQL one,
+return text as `[]byte` too.
 
 `WithBytesFormat` takes a func that gets the `*sql.ColumnType` and the bytes of
 each value that is not null and holds bytes, and returns the text and true, or
@@ -1451,10 +1453,10 @@ Certainty: High.
 
 Date: 2026-11-04.
 
-Ken decided on 2026-11-04 that tblfmt writes a markdown table, for usql. psql
-has no markdown format, so hard rule 1 has no reference here. The table is a
-GitHub markdown pipe table, and `NewMarkdownEncoder` makes it with the table
-encoder. `FromMap` reads `format=markdown`.
+A maintainer decided on 2026-11-04 that tblfmt writes a markdown table, for
+usql. psql has no markdown format, so hard rule 1 has no reference here. The
+table is a GitHub markdown pipe table, and `NewMarkdownEncoder` makes it with
+the table encoder. `FromMap` reads `format=markdown`.
 
 - The delimiter row under the column names marks the alignment of each
   column. A left column is `:--`, a right column is `--:`, and a centered
@@ -1464,15 +1466,15 @@ encoder. `FromMap` reads `format=markdown`.
   the table reads well as text, and each row has the same width.
 - A cell of a markdown table cannot hold a line break. The encoder writes each
   newline in a value or a column name as `<br>`. GitHub shows it as a line
-  break in the cell. Ken chose this on 2026-11-04.
+  break in the cell. A maintainer chose this on 2026-11-04.
 - A pipe ends a cell, so the encoder writes each pipe as `\|`. It escapes no
-  other character. So a value such as `a_b*c` can show emphasis. Ken chose
-  this on 2026-11-04, because the text stays easy to read.
+  other character. So a value such as `a_b*c` can show emphasis. A maintainer
+  chose this on 2026-11-04, because the text stays easy to read.
 - The encoder writes only the table, with no title and no row count. A line
-  that follows a markdown table becomes a row of the table. Ken chose this on
-  2026-11-04, so that the output can be pasted as it is. The encoder ignores
-  `title`, `footer`, `tuples_only`, `border`, `linestyle`, `expanded` and
-  the wrap width. A markdown table always has a header.
+  that follows a markdown table becomes a row of the table. A maintainer chose
+  this on 2026-11-04, so that the output can be pasted as it is. The encoder
+  ignores `title`, `footer`, `tuples_only`, `border`, `linestyle`, `expanded`
+  and the wrap width. A markdown table always has a header.
 - A result set that has no columns writes nothing, because a markdown table
   needs a column. A result set that has no rows writes the header and the
   delimiter row. A blank line separates two result sets, and it ends a table.
@@ -1489,10 +1491,10 @@ Certainty: High.
 
 Date: 2026-11-04.
 
-psql centers each column name over its column. Ken decided on 2026-11-04 that
-a caller can align the names like the values of their columns instead. The
-client of ClickHouse writes a table this way, with the name of a number
-column at the right.
+psql centers each column name over its column. A maintainer decided on
+2026-11-04 that a caller can align the names like the values of their columns
+instead. The client of ClickHouse writes a table this way, with the name of a
+number column at the right.
 
 `WithHeaderAlignColumn` makes the table and markdown encoders align each
 column name like its column. A column with only null values aligns to the
@@ -1525,8 +1527,9 @@ psql never aligns text at the right. `column_type_alignment` in
 that changes this. The only caller of `WithAlign` in tblfmt is the table
 format, and it passes `AlignLeft`.
 
-Ken decided on 2026-11-05 that tblfmt does not align text at the right or at
-the center. If a user of the package asks for it, this decision opens again.
+A maintainer decided on 2026-11-05 that tblfmt does not align text at the right
+or at the center. If a user of the package asks for it, this decision opens
+again.
 
 ### D72. tblfmt writes a value as the type that it receives. Decided.
 
@@ -1542,8 +1545,8 @@ as a float8, so `'1450817.032'::real` is `1450817` and not `1.450817e+06` as
 in psql. A caller that wants the output of a real passes a `float32`. usql
 does this. Its PostgreSQL drivers scan a `real` into `sql.Null[float32]`.
 
-Ken decided this on 2026-11-05. A caller chooses the type of each value, and
-tblfmt does not.
+A maintainer decided this on 2026-11-05. A caller chooses the type of each
+value, and tblfmt does not.
 
 ### D73. The numeric locale writes a number as the locale does. Decided.
 
@@ -1551,10 +1554,10 @@ Certainty: High.
 
 Date: 2026-11-05.
 
-psql writes a number for `\pset numericlocale` with ASCII digits. It takes
-the decimal point and the grouping separator from the locale, and it groups by
-the first group size of the locale only. Ken decided on 2026-11-05 that psql
-is wrong here, and that tblfmt writes a number as the locale does:
+psql writes a number for `\pset numericlocale` with ASCII digits. It takes the
+decimal point and the grouping separator from the locale, and it groups by the
+first group size of the locale only. A maintainer decided on 2026-11-05 that
+psql is wrong here, and that tblfmt writes a number as the locale does:
 
 - Each digit is a digit of the locale, in the integer part, the fraction and
   the exponent. `bn` writes 1234567.25 as `১২,৩৪,৫৬৭.২৫`. Before, the fraction
@@ -1582,11 +1585,11 @@ Date: 2026-11-05.
 
 A backslash before a punctuation character escapes it in GitHub markdown, and
 the reader does not show the backslash. GitHub showed the value `C:\x\*` as
-`C:\x*`, and the value `x\|y` as `x|y`. Ken decided on 2026-11-05 that the
-markdown encoder writes each backslash as `\\`. GitHub then shows both values
-as they are. A backslash before any other character shows as one backslash
-too, so the encoder escapes every backslash. It still escapes no other
-character, as D69 says.
+`C:\x*`, and the value `x\|y` as `x|y`. A maintainer decided on 2026-11-05 that
+the markdown encoder writes each backslash as `\\`. GitHub then shows both
+values as they are. A backslash before any other character shows as one
+backslash too, so the encoder escapes every backslash. It still escapes no
+other character, as D69 says.
 
 ### D75. WithNewline sets the newline of each line in each format. Decided.
 
@@ -1596,7 +1599,7 @@ Date: 2026-11-05.
 
 The template formats (html, asciidoc, latex, latex-longtable, troff-ms and
 vertical) wrote `\n` at the end of each line, and `WithNewline` set only the
-separator between two result sets. Ken decided on 2026-11-05 that
+separator between two result sets. A maintainer decided on 2026-11-05 that
 `WithNewline` sets the newline of each line in each format. The template
 writers still write `\n`, as psql does, and `newlineWriter` in `encode.go`
 writes each one as the newline of the encoder. It replaces a `\n` in a value
@@ -1647,12 +1650,12 @@ Certainty: High.
 
 Date: 2026-11-26.
 
-Ken decided on 2026-11-26 that the GitHub repository turns off issues and
-pull requests, and turns on Discussions, as usql did on 2026-11-04. A person
-reports a bug, asks a question or proposes a feature in
-[Discussions](https://github.com/xo/tblfmt/discussions). `CONTRIBUTING.md`
-and the README say so. The repository had no open issue and no open pull
-request on that date.
+A maintainer decided on 2026-11-26 that the GitHub repository turns off issues
+and pull requests, and turns on Discussions, as usql did on 2026-11-04. A
+person reports a bug, asks a question or proposes a feature in
+[Discussions](https://github.com/xo/tblfmt/discussions). `CONTRIBUTING.md` and
+the README say so. The repository had no open issue and no open pull request on
+that date.
 
 On the same date, the repository topics changed to 20 topics that people
 browse on GitHub, such as `sql`, `table`, `psql`, `ascii-table` and
@@ -1677,8 +1680,8 @@ That package has code only for unix and Windows, so tblfmt did not build for
 js, wasip1 or plan9. The browser build of usql is for js (usql W84), and it
 failed for this reason.
 
-On 2026-11-30, Ken decided to drop the dependency and to copy its code into
-tblfmt. Its MIT License permits that, and each copied file keeps its
+On 2026-11-30, a maintainer decided to drop the dependency and to copy its code
+into tblfmt. Its MIT License permits that, and each copied file keeps its
 copyright notice. D42 kept `consolesize-go` for `expanded: auto`. tblfmt now
 keeps the code, and not the dependency.
 
@@ -1723,8 +1726,8 @@ Certainty: High.
 
 Date: 2026-12-14.
 
-Ken asked on 2026-12-14 to finish B34, and the TODO comments B21, B22, B23
-and B25. No change in this decision changes the output of an encoder.
+A maintainer asked on 2026-12-14 to finish B34, and the TODO comments B21, B22,
+B23 and B25. No change in this decision changes the output of an encoder.
 `TestPsql` passes, and no golden file changed.
 
 `FormatBytes` copies a run of printable ASCII in one step. Each byte of
@@ -1783,9 +1786,9 @@ format 7 times. 3 of the 6 are the scan of the benchmark result set. At
 The html format made 140 allocations for each row, because it wrote each
 byte with its own slice. It now makes 6.
 
-## Open questions for Ken
+## Open questions for the maintainers
 
-An open question is not a decision. When Ken answers one, it becomes a
+An open question is not a decision. When a maintainer answers one, it becomes a
 decision above, and the question goes.
 
 There is no open question.

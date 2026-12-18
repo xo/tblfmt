@@ -14,7 +14,7 @@ caller gives it a `ResultSet`, which `*sql.Rows` satisfies.
 These hold in every `xo` repository, for every coding agent. dbmeta D110
 records them.
 
-1. Stage changes for review. Commit and push only when Ken says so.
+1. Stage changes for review. Commit and push only when a maintainer says so.
 2. Load the `simple-english` skill before you write any text that a person
    reads: a document, a code comment, an error message or a commit message.
    Follow it for that text.
@@ -40,9 +40,9 @@ every other agent read the same rules. Edit this file, not that one.
 `CONTRIBUTING.md` holds the same rules for a person, and it is shorter.
 
 A document that is not in that table does not exist. If you cannot find where
-something is written down, it is not written down. Ask Ken. Do not decide it
-yourself, and do not write it as though it were settled. The open questions
-are at the end of `docs/PLAN.md`.
+something is written down, it is not written down. Ask a maintainer. Do not
+decide it yourself, and do not write it as though it were settled. The open
+questions are at the end of `docs/PLAN.md`.
 
 ## Hard rules
 
@@ -70,10 +70,11 @@ are at the end of `docs/PLAN.md`.
 5. A result set that has no columns is valid, and so is a result set that has
    no rows. No encoder returns an error for either. `EncodeAll` goes on to the
    next result set.
-6. Do not add a dependency without asking Ken. The module requires
-   `go-runewidth` and `golang.org/x/text`. Keep each one at the version that `usql` requires, or at a higher version. See
-   [docs/PLAN.md](docs/PLAN.md). The `test` module is separate, and it
-   requires the packages that its benchmark compares with tblfmt (D59).
+6. Do not add a dependency without asking a maintainer. The module requires
+   `go-runewidth` and `golang.org/x/text`. Keep each one at the version that
+   `usql` requires, or at a higher version. See [docs/PLAN.md](docs/PLAN.md).
+   The `test` module is separate, and it requires the packages that its
+   benchmark compares with tblfmt (D59).
 
 ## Layout
 
@@ -143,7 +144,7 @@ the test, and its comment names the decision.
 
 `BenchmarkEncode` in `bench_test.go` measures each format at 10,000 and
 1,000,000 rows. If a change can make an encoder slower, run it before and
-after the change, and give Ken both results:
+after the change, and give a maintainer both results:
 
 ```sh
 go test -run '^$' -bench BenchmarkEncode -benchmem -count 10
@@ -182,8 +183,8 @@ golangci-lint run ./...
 
 ## Before you stage
 
-Standing rule 1 applies: stage the change with `git add`, and give Ken a
-proposed commit message. Do not tag. All of these must pass first:
+Standing rule 1 applies: stage the change with `git add`, and give a maintainer
+a proposed commit message. Do not tag. All of these must pass first:
 
 ```sh
 gofmt -l . && go vet ./... && go test -race -count=1 ./...
@@ -213,8 +214,9 @@ heading after the title: `Decided`, or `Amends D3`, or `Superseded by D9`.
 Add it to the index at the top. Deferred work and known faults go in
 `docs/BACKLOG.md`.
 
-Standing rule 2 applies to every such text. In brief: short sentences, the active voice, no contractions,
-no semicolons and no em dashes. Use `can`, `will` and `must`, never `should`,
-`may` or `might`. Put the condition before the command. Ken asked for this.
+Standing rule 2 applies to every such text. In brief: short sentences, the
+active voice, no contractions, no semicolons and no em dashes. Use `can`,
+`will` and `must`, never `should`, `may` or `might`. Put the condition before
+the command. A maintainer asked for this.
 
 [usql]: https://github.com/xo/usql
