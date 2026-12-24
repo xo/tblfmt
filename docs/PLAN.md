@@ -85,7 +85,7 @@ A line number in D1 to D30 is at `04af38a`.
 | [D59](#d59-tblfmt-has-benchmarks-and-a-module-that-compares-it-with-other-packages-decided) | tblfmt has benchmarks, and a module that compares it with other packages | Decided |
 | [D60](#d60-the-vertical-format-is-the-g-layout-of-the-mysql-client-with-the-rules-of-psql-decided) | The vertical format is the `\G` layout of the mysql client, with the rules of psql | Decided |
 | [D61](#d61-the-options-stay-small-and-a-caller-changes-the-escapes-with-a-formatter-decided) | The options stay small, and a caller changes the escapes with a formatter | Decided |
-| [D62](#d62-the-tests-run-on-linux-windows-and-macos-amends-d11) | The tests run on Linux, Windows and macOS | Amends D11 |
+| [D62](#d62-the-tests-run-on-linux-windows-and-macos-amends-d11-amended-by-d82) | The tests run on Linux, Windows and macOS | Amends D11. Amended by D82 |
 | [D63](#d63-a-caller-sets-the-alignment-of-a-column-by-its-type-decided-amends-d51) | A caller sets the alignment of a column by its type | Decided. Amends D51 |
 | [D64](#d64-the-html-and-asciidoc-formats-follow-psql-and-each-format-has-its-expanded-form-decided) | The html and asciidoc formats follow psql, and each format has its expanded form | Decided |
 | [D65](#d65-testpsql-compares-tblfmt-with-psql-on-a-server-that-dbrun-starts-decided) | TestPsql compares tblfmt with psql, on a server that dbrun starts | Decided |
@@ -104,6 +104,8 @@ A line number in D1 to D30 is at `04af38a`.
 | [D78](#d78-tblfmt-builds-for-each-system-that-go-supports-decided) | tblfmt builds for each system that Go supports | Decided |
 | [D79](#d79-go-runewidth-counts-an-emoji-variation-sequence-and-tblfmt-has-no-workaround-supersedes-d41) | go-runewidth counts an emoji variation sequence, and tblfmt has no workaround | Supersedes D41 |
 | [D80](#d80-a-row-shares-one-buffer-and-an-encoder-writes-each-row-in-one-call-decided) | A row shares one buffer, and an encoder writes each row in one call | Decided |
+| [D81](#d81-a-workflow-publishes-the-github-release-of-a-version-tag-decided) | A workflow publishes the GitHub release of a version tag | Decided |
+| [D82](#d82-the-macos-tests-run-only-when-a-maintainer-starts-them-amends-d62) | The macOS tests run only when a maintainer starts them | Amends D62 |
 
 ### D1. psql is the reference for the output. Decided.
 
@@ -1279,7 +1281,7 @@ A caller that wants other escapes passes a formatter of its own with
 `WithFormatter`. tblfmt adds no option to choose the escaped characters. B24
 is closed.
 
-### D62. The tests run on Linux, Windows and macOS. Amends D11.
+### D62. The tests run on Linux, Windows and macOS. Amends D11. Amended by D82.
 
 Certainty: High.
 
@@ -1785,6 +1787,52 @@ format 7 times. 3 of the 6 are the scan of the benchmark result set. At
 
 The html format made 140 allocations for each row, because it wrote each
 byte with its own slice. It now makes 6.
+
+### D81. A workflow publishes the GitHub release of a version tag. Decided.
+
+Certainty: High.
+
+Date: 2026-12-25.
+
+A maintainer decided on 2026-12-25 that a workflow publishes the GitHub release
+when a maintainer pushes a version tag. Before, a person published each release
+by hand. `.github/workflows/release.yml` starts on a tag that matches `v*`.
+
+The title of the release is the tag, and the notes are the message of the tag.
+So the tag must be annotated, and its message must hold the notes. The
+workflow fails if the tag is lightweight, or if the message is only the name of
+the tag. Each tag up to v0.26.1 has such a message.
+
+Write the notes to a file, and make the tag from it. Without
+`--cleanup=whitespace`, git drops each Markdown heading, because the line
+starts with `#`.
+
+```sh
+git tag -a --cleanup=whitespace -F notes.md vX.Y.Z
+```
+
+The workflow does not wait for the Test workflow. Make sure that the tests pass
+on the commit before you push its tag. If a tag has no release, a maintainer
+can start the workflow by hand from the Actions page, and give it the tag.
+
+### D82. The macOS tests run only when a maintainer starts them. Amends D62.
+
+Certainty: High.
+
+Date: 2026-12-25.
+
+GitHub often has no free macOS runner. The job then ends before it starts, and
+the whole run fails. rline set `continue-on-error` on the job, and GitHub still
+failed the run. A maintainer decided on 2026-12-25 that macOS must not be able
+to fail CI in any project.
+
+`.github/workflows/macos.yml` runs the tests on macOS, and it runs only when a
+maintainer starts it from the Actions page. The Test workflow runs the tests
+on Linux and Windows. Its lint job runs `go vet` for macOS on Linux, for arm64
+and amd64, so a change that does not compile there still fails CI.
+
+A Test run that passes does not show that the tests pass on macOS. Start the
+macOS workflow before a release.
 
 ## Open questions for the maintainers
 

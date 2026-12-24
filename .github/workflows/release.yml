@@ -1,0 +1,43 @@
+name: Release
+# publishes the GitHub release of a version tag. The notes come from the
+# message of the tag. see D81 in docs/PLAN.md
+on:
+  push:
+    tags:
+      - 'v*'
+  # publishes a tag that has no release yet
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    name: Publish the release
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+    # the checkout does not always fetch the tag object, which holds the notes
+    - name: Fetch the tag
+      run: git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+    - name: Check the notes
+      run: |
+        if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
+          echo "$TAG is not an annotated tag, so it has no notes"
+          exit 1
+        fi
+        # each tag before D81 holds only its own name
+        notes=$(git tag -l --format='%(contents)' "$TAG")
+        if [ -z "$notes" ] || [ "$notes" = "$TAG" ]; then
+          echo "the message of $TAG holds no notes"
+          exit 1
+        fi
+    - name: Publish
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-from-tag

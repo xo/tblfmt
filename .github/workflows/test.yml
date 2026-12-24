@@ -3,12 +3,12 @@ name: Test
 jobs:
   test:
     name: Test (${{ matrix.os }})
-    # the encoders write the newline of the platform, so the tests run on each
-    # of them (D62)
+    # the encoders write the newline of the platform, so the tests run on Linux
+    # and on Windows (D62). macos.yml runs them on macOS (D82)
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     # the checkout comes before setup-go, so that setup-go finds the go.sum
     # files to cache the modules by
@@ -62,6 +62,11 @@ jobs:
         GOOS=wasip1 GOARCH=wasm go build ./...
         GOOS=plan9 GOARCH=amd64 go build ./...
         GOOS=solaris GOARCH=amd64 go build ./...
+    # no job here runs on macOS (D82)
+    - name: Vet for macOS
+      run: |
+        GOOS=darwin GOARCH=arm64 go vet ./...
+        GOOS=darwin GOARCH=amd64 go vet ./...
     - name: Check formatting
       run: |
         out=$(gofmt -l .)
