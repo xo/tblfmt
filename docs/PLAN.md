@@ -1788,6 +1788,15 @@ format 7 times. 3 of the 6 are the scan of the benchmark result set. At
 The html format made 140 allocations for each row, because it wrote each
 byte with its own slice. It now makes 6.
 
+Note of 2026-12-25: a benchmark after the release of v0.26.1 showed 5.7% more
+time than v0.26.0, also in formats whose code did not change. A second
+measurement did not show this. `BenchmarkEncode` ran 10 times for each version,
+in alternating rounds, on a virtual machine with other work. The geometric mean
+was 0.35% less time, which is within the noise, and no case was significantly
+slower. Memory and allocations were the same. The measurement cannot show a
+difference of 1% to 2%, and it did not run on the machine of the first
+benchmark. The cause of the first result is not known.
+
 ### D81. A workflow publishes the GitHub release of a version tag. Decided.
 
 Certainty: High.
