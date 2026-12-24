@@ -138,8 +138,8 @@ output follows psql. No text says why psql and not another client.
 
 Certainty: High.
 
-Commits: `ff80f92` (2018-06-23), `4aaadae` (2019-01-30, thda), `1761efe`
-(2019-01-31, thda).
+Commits: `ff80f92` (2018-06-23), `4aaadae` (2019-01-30), `1761efe`
+(2019-01-31).
 
 The first README calls the package "a streaming, bufferred table encoder".
 The first `TableEncoder` has a `count` field, with this comment: "Note: when 0
@@ -224,7 +224,7 @@ Reason not recorded. See D23 for 1.27.1.
 
 Certainty: High.
 
-Commits: `076ccde` (2021-02-04, Jan Was), `0cff801` (2021-03-29), `162708e`
+Commits: `076ccde` (2021-02-04), `0cff801` (2021-03-29), `162708e`
 (2021-03-30), `6b9f344` (2021-03-30), `629b8a1` (2026-03-29).
 
 `076ccde` added `testdata/*.expected.txt`. `0cff801` renamed them and added a
@@ -246,8 +246,8 @@ some hold a carriage return on purpose.
 
 Certainty: Medium.
 
-Commits: `2729f07` (2020-12-22, Jan Was), `184dbaa` (2021-02-05, Jan Was),
-`b21d7b8` (2021-03-21), `402b42c` (2021-10-03).
+Commits: `2729f07` (2020-12-22), `184dbaa` (2021-02-05), `b21d7b8`
+(2021-03-21), `402b42c` (2021-10-03).
 
 `2729f07` added the expanded encoder. `184dbaa` added `WithMinExpandWidth`,
 and `FromMap` sets it from the terminal width when `expanded` is `auto`.
@@ -262,7 +262,7 @@ than screen". No text gives a reason beyond the psql option name.
 
 Certainty: Medium.
 
-Commit: `7f9dfc6` (2021-02-09, Jan Was).
+Commit: `7f9dfc6` (2021-02-09).
 
 The big random result set used a random seed unless `DETERMINISTIC` was set.
 `7f9dfc6` reversed the default. The seed is now `1549508725559526476`, and a
@@ -333,8 +333,8 @@ beyond that.
 
 Certainty: Medium.
 
-Commits: `846f3aa` (2021-03-27, Jan Was), `e4096cb` (2021-04-17, Jan Was),
-`ef17bef` (2026-09-23).
+Commits: `846f3aa` (2021-03-27), `e4096cb` (2021-04-17), `ef17bef`
+(2026-09-23).
 
 `846f3aa` stopped padding the last cell at border 0 and border 1. `e4096cb`
 limited this to a left aligned cell, so a right aligned last column is still
@@ -403,8 +403,8 @@ name psql.
 
 Certainty: High.
 
-Commits: `97bbfd9` (2021-03-27, Jan Was), `3594abd` (2021-05-01, Jan Was),
-`d89f7ad` (2026-03-03, Sylvain), `e8f8df8` (2026-04-07).
+Commits: `97bbfd9` (2021-03-27), `3594abd` (2021-05-01), `d89f7ad`
+(2026-03-03), `e8f8df8` (2026-04-07).
 
 `97bbfd9` added `tuples_only` for the aligned format, and `3594abd` for the
 unaligned format. `d89f7ad` made the unaligned and csv path turn off the
@@ -684,7 +684,7 @@ Certainty: High.
 
 Date: 2026-09-27.
 
-PR 18 (nineinchnick, 2021) reduced allocations with a `sync.Pool` of
+PR 18 (2021) reduced allocations with a `sync.Pool` of
 `*Value`. It was 89 commits behind main. These parts of it change the API or
 the output, or are faults:
 
@@ -802,8 +802,8 @@ Date: 2026-10-28.
 
 A grapheme cluster is the group of runes that a terminal draws as one
 character. A maintainer saw a column in usql that did not line up, and asked
-for the alignment to be fixed where possible. He does not want tblfmt to follow
-psql here, because psql counts each rune too.
+for the alignment to be fixed where possible. They do not want tblfmt to
+follow psql here, because psql counts each rune too.
 
 `FormatBytes` added the width of each rune. An emoji with a skin tone, such as
 U+1F44D U+1F3FD, is two wide runes, so it was counted 4 columns wide and a
@@ -857,8 +857,8 @@ Date: 2026-10-28.
 
 D39 left one case wrong: go-runewidth v0.0.31 counts a narrow base followed by
 U+FE0F, such as U+2764 U+FE0F, as 1 column. A maintainer saw the emoji golden
-tables in a terminal, and the borders after such a sequence did not line up. He
-does not maintain go-runewidth, and a `replace` in `go.mod` does not reach a
+tables in a terminal, and the borders after such a sequence did not line up.
+They do not maintain go-runewidth, and a `replace` in `go.mod` does not reach a
 module that imports tblfmt. So tblfmt has a temporary workaround.
 
 `emojiWidth` in `emoji.go` adds 1 column for each base followed by U+FE0F that
@@ -1090,7 +1090,7 @@ Date: 2026-10-31.
 On 2026-09-27, usql asked for an exported `type Numeric string`, so that a
 numeric or money column is right aligned as in psql. A maintainer decided on
 2026-10-31 that `Numeric` is not the right design, and that tblfmt does not
-add it. He has not chosen another design yet.
+add it. They have not chosen another design yet.
 
 ### D52. The csv encoder quotes a field that holds a space or a tab. Decided.
 
