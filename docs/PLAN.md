@@ -105,7 +105,8 @@ A line number in D1 to D30 is at `04af38a`.
 | [D79](#d79-go-runewidth-counts-an-emoji-variation-sequence-and-tblfmt-has-no-workaround-supersedes-d41) | go-runewidth counts an emoji variation sequence, and tblfmt has no workaround | Supersedes D41 |
 | [D80](#d80-a-row-shares-one-buffer-and-an-encoder-writes-each-row-in-one-call-decided) | A row shares one buffer, and an encoder writes each row in one call | Decided |
 | [D81](#d81-a-workflow-publishes-the-github-release-of-a-version-tag-decided) | A workflow publishes the GitHub release of a version tag | Decided |
-| [D82](#d82-the-macos-tests-run-only-when-a-maintainer-starts-them-amends-d62) | The macOS tests run only when a maintainer starts them | Amends D62 |
+| [D82](#d82-the-macos-tests-run-only-when-a-maintainer-starts-them-amends-d62-amended-by-d83) | The macOS tests run only when a maintainer starts them | Amends D62. Amended by D83 |
+| [D83](#d83-the-macos-workflow-runs-on-an-intel-runner-amends-d82) | The macOS workflow runs on an Intel runner | Amends D82 |
 
 ### D1. psql is the reference for the output. Decided.
 
@@ -1824,7 +1825,7 @@ The workflow does not wait for the Test workflow. Make sure that the tests pass
 on the commit before you push its tag. If a tag has no release, a maintainer
 can start the workflow by hand from the Actions page, and give it the tag.
 
-### D82. The macOS tests run only when a maintainer starts them. Amends D62.
+### D82. The macOS tests run only when a maintainer starts them. Amends D62. Amended by D83.
 
 Certainty: High.
 
@@ -1842,6 +1843,20 @@ and amd64, so a change that does not compile there still fails CI.
 
 A Test run that passes does not show that the tests pass on macOS. Start the
 macOS workflow before a release.
+
+### D83. The macOS workflow runs on an Intel runner. Amends D82.
+
+Certainty: High.
+
+Date: 2026-12-26.
+
+GitHub is always short of arm64 macOS runners, and `macos-latest` is one. A
+maintainer decided on 2026-12-26 that each workflow that uses an arm64 macOS
+runner changes to `macos-15-intel`. `macos.yml` was the only such workflow in
+tblfmt.
+
+So no workflow runs the tests on Apple silicon. The `go vet` for arm64 in the
+lint job is the only check for it.
 
 ## Open questions for the maintainers
 

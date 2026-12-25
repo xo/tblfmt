@@ -1,15 +1,16 @@
 name: macOS
 # GitHub often has no free macOS runner, and then the job fails without a
 # start. So a maintainer starts this workflow by hand, and the Test workflow
-# has no macOS job. see D82 in docs/PLAN.md
+# has no macOS job. The runner is an Intel one, because GitHub has too few
+# arm64 macOS runners. see D82 and D83 in docs/PLAN.md
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
-    name: Test (macos-latest)
-    runs-on: macos-latest
+    name: Test (macos-15-intel)
+    runs-on: macos-15-intel
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
